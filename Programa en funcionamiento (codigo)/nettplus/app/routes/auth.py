@@ -23,6 +23,7 @@ def login():
             session.update({
                 "id_usuario": usuario["id_usuario"], "usuario": usuario["nombre_usuario"],
                 "nombre": usuario["nombre"], "id_rol": usuario["id_rol"], "rol": usuario["rol"],
+                "id_departamento": usuario["id_departamento"],
                 "ultima_actividad": datetime.now().isoformat(),
             })
             auditoria_repo.registrar(db, usuario["id_usuario"], "INICIO_SESION")

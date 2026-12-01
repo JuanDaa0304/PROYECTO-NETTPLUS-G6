@@ -1,12 +1,14 @@
 """Lógica de negocio de consultas e informes de asistencia.
 
 RF-02-5/02-6/02-7 historial · RF-04-1 parte (resumen) diario · RN-10 atraso
+Sprint 3: el atraso se mide contra el horario vigente del colaborador (RF-01-10) y las
+ausencias o permisos aprobados justifican el día (RF-01-9).
 """
 from datetime import date, datetime
 
 from flask import current_app
 
-from app.repositories import asistencia_repo, colaborador_repo, importacion_repo
+from app.repositories import asistencia_repo, colaborador_repo, horario_repo, importacion_repo, novedad_repo
 from app.services.periodo import periodo_de
 
 
@@ -15,27 +17,44 @@ def _minutos(hora):
     return int(h) * 60 + int(m)
 
 
-def minutos_atraso(primera_entrada):
-    """RN-10: atraso = entrada posterior a la hora de inicio + tolerancia.
-    Mientras no se importen horarios (RF-01-10) se usa la hora configurada."""
+def minutos_atraso(primera_entrada, hora_inicio=None):
+    """RN-10: atraso = entrada posterior a la hora de inicio del horario + tolerancia.
+    Si el colaborador no tiene horario importado (RF-01-10) se usa la hora general configurada."""
     if not primera_entrada:
         return 0
-    inicio = _minutos(current_app.config["HORA_ENTRADA_DEFECTO"])
+    inicio = _minutos(hora_inicio or current_app.config["HORA_ENTRADA_DEFECTO"])
     diferencia = _minutos(primera_entrada) - inicio
     return diferencia if diferencia > current_app.config["TOLERANCIA_MINUTOS"] else 0
 
 
+ETIQUETA_NOVEDAD = {"PERMISO": "Permiso", "AUSENCIA": "Ausencia", "VACACIONES": "Vacaciones"}
+
+
 def parte_diario(db, fecha, id_departamento=None):
     filas = asistencia_repo.marcaciones_del_dia(db, fecha, id_departamento)
-    detalle, resumen = [], {"presentes": 0, "ausentes": 0, "atrasos": 0, "observados": 0}
+    horarios = horario_repo.vigentes_del_dia(db, fecha)
+    novedades = novedad_repo.del_dia(db, fecha)
+    detalle = []
+    resumen = {"presentes": 0, "ausentes": 0, "atrasos": 0, "observados": 0, "justificados": 0}
     for f in filas:
-        atraso = minutos_atraso(f["primera_entrada"])
+        horario = horarios.get(f["id_colaborador"])
+        novedad = novedades.get(f["id_colaborador"])
+        aprobada = novedad is not None and novedad["estado_aprobacion"] == "APROBADO"
+        atraso = minutos_atraso(f["primera_entrada"], horario["hora_inicio"] if horario else None)
         if f["marcaciones"] == 0:
-            estado = "Sin marcación"
-            resumen["ausentes"] += 1
+            if aprobada:  # RF-01-9: ausencia, permiso o vacaciones aprobados
+                estado = "Justificado"
+                resumen["justificados"] += 1
+            else:
+                estado = "Sin marcación"
+                resumen["ausentes"] += 1
         elif f["marcaciones"] % 2 == 1:
             estado = "Revisar"
             resumen["observados"] += 1
+            resumen["presentes"] += 1
+        elif atraso and aprobada and novedad["tipo_novedad"] == "PERMISO":
+            estado = "Justificado"  # llegó tarde con permiso aprobado
+            resumen["justificados"] += 1
             resumen["presentes"] += 1
         elif atraso:
             estado = "Atraso"
@@ -44,7 +63,11 @@ def parte_diario(db, fecha, id_departamento=None):
         else:
             estado = "A tiempo"
             resumen["presentes"] += 1
-        detalle.append({**dict(f), "atraso": atraso, "estado": estado})
+        texto_horario = (f"{horario['hora_inicio']}–{horario['hora_fin']} · {horario['tipo_horario'].capitalize()}"
+                         if horario else f"{current_app.config['HORA_ENTRADA_DEFECTO']} · General")
+        texto_novedad = (f"{ETIQUETA_NOVEDAD.get(novedad['tipo_novedad'], novedad['tipo_novedad'].capitalize())} "
+                         f"({novedad['estado_aprobacion'].lower()})" if novedad else "")
+        detalle.append({**dict(f), "atraso": atraso, "estado": estado, "horario": texto_horario, "novedad": texto_novedad})
     return detalle, resumen
 
 

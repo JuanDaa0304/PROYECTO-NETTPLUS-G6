@@ -20,3 +20,19 @@
         if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; mostrar(); }
     });
 })();
+
+// Inicio de sesión: botón del ojo para mostrar u ocultar la contraseña (Sprint 3).
+(function () {
+    var boton = document.getElementById("ver-clave");
+    var clave = document.getElementById("password");
+    if (!boton || !clave) return;
+    boton.addEventListener("click", function () {
+        var mostrar = clave.type === "password";
+        clave.type = mostrar ? "text" : "password";
+        boton.setAttribute("aria-pressed", mostrar ? "true" : "false");
+        boton.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+        boton.title = mostrar ? "Ocultar contraseña" : "Mostrar contraseña";
+        boton.classList.toggle("visible", mostrar);
+        clave.focus();
+    });
+})();

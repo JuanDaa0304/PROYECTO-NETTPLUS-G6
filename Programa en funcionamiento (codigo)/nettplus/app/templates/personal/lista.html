@@ -7,6 +7,9 @@
         <h1>Personal</h1>
         <p>Colaboradores registrados a partir de los reportes de Z-BioTime, identificados por su código.</p>
     </div>
+    <div class="acciones">
+        <a class="boton secundario" href="{{ url_for('personal.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>
+    </div>
 </div>
 
 <form class="panel filtros" method="GET">
@@ -17,7 +20,7 @@
     <div>
         <label for="departamento">Departamento</label>
         <select id="departamento" name="departamento">
-            <option value="">Todos</option>
+            {% if not solo_su_area %}<option value="">Todos</option>{% endif %}
             {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
         </select>
     </div>

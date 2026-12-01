@@ -1,0 +1,149 @@
+﻿Id del Empleado,Nombres,ID de Departamento,Departamento,ID del Cargo,Fecha,Hora,Tipo de Marcación,Tipo,Fuente de Datos
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,09-11-2026,07:52,Entrada,Cualquiera,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,09-11-2026,17:04,Salida,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,09-11-2026,07:53,Entrada,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,09-11-2026,17:02,Salida,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,09-11-2026,08:23,Entrada,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,09-11-2026,17:27,Salida,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,09-11-2026,07:59,Entrada,Rostro&Huella,Mobil
+2004,Santiago José Paredes,D02,Ventas,C22,09-11-2026,17:03,Salida,Rostro&Huella,Mobil
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,09-11-2026,07:58,Entrada,Rostro&Huella,Mobil
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,09-11-2026,17:18,Salida,Rostro&Huella,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,09-11-2026,07:59,Entrada,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,09-11-2026,07:59,Entrada,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,09-11-2026,17:11,Salida,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,09-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,09-11-2026,17:36,Salida,Rostro&Huella,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,09-11-2026,08:03,Entrada,Cualquiera,Mobil
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,09-11-2026,17:20,Salida,Cualquiera,Mobil
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,10-11-2026,07:58,Entrada,Cualquiera,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,10-11-2026,17:15,Salida,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,10-11-2026,08:00,Entrada,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,10-11-2026,17:28,Salida,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,10-11-2026,08:03,Entrada,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,10-11-2026,17:21,Salida,Cualquiera,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,10-11-2026,07:50,Entrada,Cualquiera,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,10-11-2026,17:35,Salida,Cualquiera,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,10-11-2026,07:59,Entrada,Rostro&Huella,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,10-11-2026,17:29,Salida,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,10-11-2026,08:00,Entrada,Cualquiera,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,10-11-2026,17:04,Salida,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,10-11-2026,08:03,Entrada,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,10-11-2026,,Salida,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,10-11-2026,07:58,Entrada,Rostro&Huella,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,10-11-2026,17:22,Salida,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,11-11-2026,08:02,Entrada,Cualquiera,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,11-11-2026,17:08,Salida,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,11-11-2026,07:50,Entrada,Cualquiera,Mobil
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,11-11-2026,17:10,Salida,Cualquiera,Mobil
+2003,Camila Sofía Ríos,D02,Ventas,C21,11-11-2026,08:03,Entrada,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,11-11-2026,17:27,Salida,Cualquiera,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,11-11-2026,07:58,Entrada,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,11-11-2026,17:14,Salida,Rostro&Huella,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,11-11-2026,08:00,Entrada,Rostro&Huella,Mobil
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,11-11-2026,17:00,Salida,Rostro&Huella,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,11-11-2026,08:09,Entrada,Cualquiera,Dispositivo
+,Diego Alejandro Loaiza,D03,Instalaciones,C32,11-11-2026,17:34,Salida,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,11-11-2026,07:59,Entrada,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,11-11-2026,17:39,Salida,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,11-11-2026,08:03,Entrada,Cualquiera,Mobil
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,11-11-2026,17:35,Salida,Cualquiera,Mobil
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,12-11-2026,08:09,Entrada,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,12-11-2026,17:03,Salida,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,12-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,12-11-2026,17:21,Salida,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,12-11-2026,08:04,Entrada,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,12-11-2026,17:39,Salida,Rostro&Huella,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,12-11-2026,07:53,Entrada,Cualquiera,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,12-11-2026,17:40,Salida,Cualquiera,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,12-11-2026,07:50,Entrada,Cualquiera,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,12-11-2026,17:31,Salida,Cualquiera,Mobil
+2007,Martina Belén Jaramillo,D04,Administración,C41,12-11-2026,07:55,Entrada,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,12-11-2026,17:21,,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,12-11-2026,07:52,Entrada,Rostro&Huella,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,12-11-2026,17:13,Salida,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,13-11-2026,08:03,Entrada,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,13-11-2026,17:33,Salida,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,13-11-2026,07:56,Entrada,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,13-11-2026,17:10,Salida,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,13-11-2026,07:56,Entrada,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,13-11-2026,17:40,Salida,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,13-11-2026,08:00,Entrada,Cualquiera,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,13-11-2026,17:14,Salida,Cualquiera,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,13-11-2026,07:52,Entrada,Cualquiera,Mobil
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,13-11-2026,17:17,Salida,Cualquiera,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,13-11-2026,07:56,Entrada,Cualquiera,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,13-11-2026,17:28,Salida,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,13-11-2026,08:15,Entrada,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,13-11-2026,17:12,Salida,Rostro&Huella,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,13-11-2026,07:59,Entrada,Cualquiera,Mobil
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,13-11-2026,17:00,Salida,Cualquiera,Mobil
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,16-11-2026,07:55,Entrada,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,16-11-2026,08:00,Entrada,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,16-11-2026,17:21,Salida,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,16-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,16-11-2026,17:10,Salida,Rostro&Huella,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,16-11-2026,08:00,Entrada,Cualquiera,Mobil
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,16-11-2026,17:09,Salida,Cualquiera,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,16-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,16-11-2026,17:00,Salida,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,16-11-2026,08:03,Entrada,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,16-11-2026,17:13,Salida,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,16-11-2026,08:03,Entrada,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,16-11-2026,17:37,Salida,Cualquiera,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,17-11-2026,07:50,Entrada,Cualquiera,Mobil
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,17-11-2026,17:22,Salida,Cualquiera,Mobil
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,17-11-2026,07:53,Entrada,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,17-11-2026,17:34,Salida,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,17-11-2026,07:59,Entrada,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,17-11-2026,17:00,Salida,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,17-11-2026,07:50,Entrada,Cualquiera,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,17-11-2026,17:35,Salida,Cualquiera,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,17-11-2026,07:58,Entrada,Rostro&Huella,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,17-11-2026,17:06,Salida,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,17-11-2026,07:55,Entrada,Rostro&Huella,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,17-11-2026,17:32,Salida,Rostro&Huella,Mobil
+2007,Martina Belén Jaramillo,D04,Administración,C41,17-11-2026,07:58,Entrada,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,17-11-2026,17:20,Salida,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,17-11-2026,07:58,Entrada,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,17-11-2026,17:32,Salida,Cualquiera,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,18-11-2026,07:53,Entrada,Cualquiera,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,18-11-2026,17:28,Salida,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,18-11-2026,07:50,Entrada,Rostro&Huella,Mobil
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,18-11-2026,17:15,Salida,Rostro&Huella,Mobil
+2003,Camila Sofía Ríos,D02,Ventas,C21,18-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,18-11-2026,17:09,Salida,Rostro&Huella,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,18-11-2026,08:15,Entrada,Cualquiera,Dispositivo
+2004,Santiago José Paredes,D02,Ventas,C22,18-11-2026,17:14,Salida,Cualquiera,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,18-11-2026,08:00,Entrada,Cualquiera,Mobil
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,18-11-2026,17:10,Salida,Cualquiera,Mobil
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,18-11-2026,08:04,Entrada,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,18-11-2026,17:05,Salida,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,18-11-2026,08:00,Salida,Cualquiera,Mobil
+2007,Martina Belén Jaramillo,D04,Administración,C41,18-11-2026,17:01,Salida,Cualquiera,Mobil
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,18-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,18-11-2026,17:07,Salida,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,19-11-2026,08:03,Entrada,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,19-11-2026,17:11,Salida,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,19-11-2026,08:00,Entrada,Rostro&Huella,Mobil
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,19-11-2026,17:16,Salida,Rostro&Huella,Mobil
+2003,Camila Sofía Ríos,D02,Ventas,C21,19-11-2026,07:58,Entrada,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,19-11-2026,17:20,Salida,Cualquiera,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,19-11-2026,07:50,Entrada,Rostro&Huella,Dispositivo
+2005,Valentina Isabel Cueva,D03,Instalaciones,C31,19-11-2026,17:17,Salida,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,19-11-2026,08:00,Entrada,Rostro&Huella,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,19-11-2026,17:04,Salida,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,19-11-2026,07:59,Entrada,Rostro&Huella,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,19-11-2026,17:26,Salida,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,20-11-2026,07:53,Entrada,Rostro&Huella,Dispositivo
+2001,Lucía Fernanda Torres,D01,Soporte Técnico,C11,20-11-2026,17:16,Salida,Rostro&Huella,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,20-11-2026,07:56,Entrada,Cualquiera,Dispositivo
+2002,Mateo Andrés Vélez,D01,Soporte Técnico,C12,20-11-2026,17:33,Salida,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,20-11-2026,07:56,Entrada,Cualquiera,Dispositivo
+2003,Camila Sofía Ríos,D02,Ventas,C21,20-11-2026,17:22,Salida,Cualquiera,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,20-11-2026,07:59,Entrada,Cualquiera,Dispositivo
+2006,Diego Alejandro Loaiza,D03,Instalaciones,C32,20-11-2026,17:30,Salida,Cualquiera,Dispositivo
+2007,Martina Belén Jaramillo,D04,Administración,C41,20-11-2026,07:58,Entrada,Cualquiera,Mobil
+2007,Martina Belén Jaramillo,D04,Administración,C41,20-11-2026,17:31,Salida,Cualquiera,Mobil
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,20-11-2026,07:56,Entrada,Cualquiera,Dispositivo
+2008,Sebastián Nicolás Ordóñez,D04,Administración,C42,20-11-2026,17:12,Salida,Cualquiera,Dispositivo

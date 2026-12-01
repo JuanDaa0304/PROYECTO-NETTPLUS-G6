@@ -7,6 +7,9 @@
         <h1>{% if colaborador %}Marcaciones de {{ colaborador.nombres }}{% else %}Marcaciones{% endif %}</h1>
         <p>{% if colaborador %}Código {{ colaborador.id_colaborador }} · {{ colaborador.departamento or 'Sin departamento' }}{% else %}Historial de asistencia por rango de fechas, periodo de corte, departamento o colaborador.{% endif %}</p>
     </div>
+    <div class="acciones">
+        <a class="boton secundario" href="{{ url_for('marcaciones.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>
+    </div>
 </div>
 
 {% if error %}<div class="mensaje error" role="alert">{{ error }}</div>{% endif %}
@@ -30,7 +33,7 @@
     <div>
         <label for="departamento">Departamento</label>
         <select id="departamento" name="departamento">
-            <option value="">Todos</option>
+            {% if session.id_rol != 2 %}<option value="">Todos</option>{% endif %}
             {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
         </select>
     </div>

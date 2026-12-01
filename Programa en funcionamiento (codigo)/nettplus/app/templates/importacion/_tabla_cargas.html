@@ -2,11 +2,12 @@
 {% if filas %}
 <div class="tabla-envoltura">
 <table>
-    <thead><tr><th>Fecha y hora</th><th>Archivo</th><th>Usuario</th><th class="num">Leídas</th><th class="num">Guardadas</th><th class="num">Incidencias</th><th>Resultado</th><th></th></tr></thead>
+    <thead><tr><th>Fecha y hora</th><th>Reporte</th><th>Archivo</th><th>Usuario</th><th class="num">Leídas</th><th class="num">Guardadas</th><th class="num">Incidencias</th><th>Resultado</th><th></th></tr></thead>
     <tbody>
     {% for c in filas %}
         <tr>
             <td>{{ c.fecha_hora|fechahora }}</td>
+            <td>{{ {'MARCACIONES':'Marcaciones','HORARIOS':'Horarios','SOLICITUDES':'Solicitudes'}.get(c.tipo_importacion, c.tipo_importacion) }}</td>
             <td>{{ c.nombre_archivo }}</td>
             <td>{{ c.usuario or '—' }}</td>
             <td class="num">{{ c.registros_leidos }}</td>

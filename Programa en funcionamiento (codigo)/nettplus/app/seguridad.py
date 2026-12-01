@@ -1,4 +1,4 @@
-"""Seguridad: sesión, inactividad (RNF-16) y permisos por rol (RF-05-3).
+"""Seguridad: sesión, inactividad (RNF-16), permisos por rol (RF-05-3) y alcance del Jefe de área (RF-02-3).
 
 El MENU define las opciones de la barra lateral y qué roles pueden verlas.
 Roles: 1 Asistente de RR.HH. · 2 Jefe de área · 3 Contabilidad · 4 Desarrollo organizacional
@@ -15,21 +15,23 @@ TODOS = (ASISTENTE, JEFE, CONTABILIDAD, DESARROLLO)
 MENU = [
     ("Operación", [
         ("panel.inicio", "Inicio", "inicio", TODOS, None),
-        ("importacion.cargar", "Carga de marcaciones", "carga", (ASISTENTE,), None),
+        ("importacion.cargar", "Carga de archivos", "carga", (ASISTENTE,), None),
         ("importacion.registro", "Registro de cargas", "registro", (ASISTENTE, DESARROLLO), None),
     ]),
     ("Consultas", [
         ("personal.lista", "Personal", "personal", (ASISTENTE, JEFE, DESARROLLO), None),
         ("marcaciones.historial", "Marcaciones", "marcaciones", (ASISTENTE, JEFE, DESARROLLO), None),
+        ("novedades.lista", "Permisos y horas extras", "novedades", (ASISTENTE, JEFE, CONTABILIDAD, DESARROLLO), None),
+        ("novedades.horarios", "Horarios y turnos", "horarios", (ASISTENTE, JEFE, DESARROLLO), None),
     ]),
     ("Informes", [
         ("informes.parte_diario", "Parte diario", "parte", (ASISTENTE, JEFE), None),
-        ("sistema.proximamente:indicadores", "Indicadores", "indicadores", (ASISTENTE, JEFE, DESARROLLO), "Sprint 3"),
-        ("sistema.proximamente:cierre", "Cierre de periodo", "cierre", (ASISTENTE, CONTABILIDAD, DESARROLLO), "Sprint 3"),
+        ("sistema.proximamente:indicadores", "Indicadores", "indicadores", (ASISTENTE, JEFE, DESARROLLO), "Sprint 4"),
+        ("sistema.proximamente:cierre", "Cierre de periodo", "cierre", (ASISTENTE, CONTABILIDAD, DESARROLLO), "Sprint 5"),
     ]),
     ("Sistema", [
-        ("sistema.proximamente:cuentas", "Cuentas y roles", "cuentas", (DESARROLLO,), "Sprint 3"),
-        ("sistema.proximamente:trazabilidad", "Trazabilidad", "trazabilidad", (ASISTENTE, DESARROLLO), "Sprint 3"),
+        ("sistema.proximamente:cuentas", "Cuentas y roles", "cuentas", (DESARROLLO,), "Sprint 5"),
+        ("sistema.proximamente:trazabilidad", "Trazabilidad", "trazabilidad", (ASISTENTE, DESARROLLO), "Sprint 5"),
     ]),
 ]
 
@@ -73,3 +75,12 @@ def login_requerido(roles=TODOS):
             return vista(*args, **kwargs)
         return envoltura
     return decorador
+
+
+def departamento_del_jefe():
+    """RF-02-3 / RN-14: el Jefe de área solo consulta su departamento.
+    Devuelve el id de departamento que se debe forzar en las consultas, o None si el rol ve todo.
+    Un jefe sin departamento asignado recibe -1 (no ve a nadie hasta que se le asigne uno)."""
+    if session.get("id_rol") != JEFE:
+        return None
+    return session.get("id_departamento") or -1

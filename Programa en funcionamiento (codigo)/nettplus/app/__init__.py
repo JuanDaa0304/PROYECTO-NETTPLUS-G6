@@ -10,8 +10,8 @@ def create_app(config=Config):
     app.config.from_object(config)
     init_db(app)
 
-    from app.routes import auth, importacion, informes, marcaciones, panel, personal, sistema
-    for modulo in (auth, panel, importacion, personal, marcaciones, informes, sistema):
+    from app.routes import auth, importacion, informes, marcaciones, novedades, panel, personal, sistema
+    for modulo in (auth, panel, importacion, personal, marcaciones, novedades, informes, sistema):
         app.register_blueprint(modulo.bp)
 
     from app.seguridad import menu_para

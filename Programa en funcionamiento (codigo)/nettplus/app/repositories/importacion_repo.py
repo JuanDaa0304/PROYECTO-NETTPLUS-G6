@@ -1,10 +1,12 @@
 """Acceso a datos de importaciones e incidencias."""
 
 
-def crear(db, id_usuario, nombre_archivo, formato):
+def crear(db, id_usuario, nombre_archivo, formato, tipo="MARCACIONES"):
+    """tipo: MARCACIONES (RF-01-1) · HORARIOS (RF-01-10) · SOLICITUDES (RF-01-9)."""
     cur = db.execute(
-        "INSERT INTO importaciones (id_usuario, nombre_archivo, formato_archivo, resultado) VALUES (?, ?, ?, 'EN PROCESO')",
-        (id_usuario, nombre_archivo, formato),
+        "INSERT INTO importaciones (id_usuario, nombre_archivo, tipo_importacion, formato_archivo, resultado) "
+        "VALUES (?, ?, ?, ?, 'EN PROCESO')",
+        (id_usuario, nombre_archivo, tipo, formato),
     )
     return cur.lastrowid
 

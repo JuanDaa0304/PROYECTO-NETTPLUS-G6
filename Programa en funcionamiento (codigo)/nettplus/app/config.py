@@ -18,7 +18,7 @@ class Config:
     # RNF-16: cierre de sesión tras 15 minutos de inactividad
     MINUTOS_INACTIVIDAD = 15
 
-    # Hora de entrada por defecto mientras no se importen los horarios (RF-01-10, Sprint 3)
+    # Hora de entrada general: se usa para quien no tiene horario importado (RF-01-10)
     HORA_ENTRADA_DEFECTO = "08:00"
     TOLERANCIA_MINUTOS = 5
 

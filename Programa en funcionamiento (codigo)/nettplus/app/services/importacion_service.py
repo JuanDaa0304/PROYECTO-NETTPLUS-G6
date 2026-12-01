@@ -2,7 +2,7 @@
 
 Cubre: RF-01-1 cargar archivo · RF-01-2 identificar formato · RF-01-3 validar campos
 RF-01-4 duplicados · RF-01-5 incompletos · RF-01-6 inconsistencias
-RF-01-7 almacenar registros válidos · RF-01-8 registrar resultado · RF-02-1/02-2 colaboradores
+RF-01-7 almacenar registros válidos · RF-01-8 registrar resultado (también las cargas rechazadas) · RF-02-1/02-2 colaboradores
 """
 import os
 import re
@@ -69,6 +69,24 @@ def _id_texto(valor):
     return texto[:-2] if texto.endswith(".0") else texto
 
 
+def _id_departamento(db, id_texto, nombre):
+    """Devuelve el id numérico del departamento. Si Z-BioTime trae un código
+    no numérico (p. ej. "D01"), se busca o se crea el departamento por su nombre."""
+    nombre = nombre.title() if nombre else None
+    if id_texto and str(id_texto).isdigit():
+        if nombre:
+            colaborador_repo.guardar_departamento(db, int(id_texto), nombre)
+        return int(id_texto)
+    if not nombre:
+        return None
+    fila = db.execute("SELECT id_departamento FROM departamentos WHERE nombre = ?", (nombre,)).fetchone()
+    if fila:
+        return fila[0]
+    nuevo = db.execute("SELECT COALESCE(MAX(id_departamento), 0) + 1 FROM departamentos").fetchone()[0]
+    colaborador_repo.guardar_departamento(db, nuevo, nombre)
+    return nuevo
+
+
 def leer_hojas(archivo):
     """RF-01-2: lee todas las hojas y ubica la fila de encabezados de cada una."""
     hojas = pd.read_excel(archivo, sheet_name=None, header=None, dtype=str)
@@ -86,25 +104,36 @@ def leer_hojas(archivo):
     return encontradas
 
 
+def registrar_fallida(db, archivo, id_usuario, motivo, tipo="MARCACIONES"):
+    """RF-01-8 / RN-03: toda importación queda registrada, también la que se rechaza por formato.
+    Guarda la carga como FALLIDA, con el motivo como incidencia, y deja el evento de auditoría."""
+    id_imp = importacion_repo.crear(db, id_usuario, archivo.filename, None, tipo)
+    importacion_repo.guardar_incidencias(db, id_imp, [(None, "FORMATO", motivo)])
+    importacion_repo.cerrar(db, id_imp, 0, 0, 0, "FALLIDA")
+    auditoria_repo.registrar(db, id_usuario, "IMPORTACION", f"{archivo.filename}: FALLIDA ({motivo})")
+    db.commit()
+    return {"ok": False, "id_importacion": id_imp, "resultado": "FALLIDA", "mensaje": motivo}
+
+
 def procesar_archivo(db, archivo, id_usuario):
     """Procesa el Excel de marcaciones. Devuelve un diccionario con el resultado."""
     if archivo is None or archivo.filename == "":
         return {"ok": False, "mensaje": "Debes seleccionar un archivo."}
     _, extension = os.path.splitext(archivo.filename)
     if extension.lower() not in EXTENSIONES:
-        return {"ok": False, "mensaje": "Formato no compatible. Solo se admiten archivos .xlsx y .xls."}
+        return registrar_fallida(db, archivo, id_usuario, "Formato no compatible. Solo se admiten archivos .xlsx y .xls.")
 
     try:
         hojas = leer_hojas(archivo)
     except Exception:
-        return {"ok": False, "mensaje": "No se pudo leer el archivo. Verifica que sea un Excel válido."}
+        return registrar_fallida(db, archivo, id_usuario, "No se pudo leer el archivo. Verifica que sea un Excel válido.")
     if not hojas:
-        return {"ok": False, "mensaje": "No se reconoce el formato: no se encontró la fila de encabezados "
-                                        "(Id del Empleado, Fecha, Hora, Tipo de Marcación)."}
+        return registrar_fallida(db, archivo, id_usuario, "No se reconoce el formato: no se encontró la fila de encabezados "
+                                                           "(Id del Empleado, Fecha, Hora, Tipo de Marcación).")
 
     faltan = [texto for campo, texto in OBLIGATORIOS.items() if campo not in hojas[0][3]]
     if faltan:
-        return {"ok": False, "mensaje": "Faltan columnas obligatorias: " + ", ".join(faltan) + "."}
+        return registrar_fallida(db, archivo, id_usuario, "Faltan columnas obligatorias: " + ", ".join(faltan) + ".")
 
     formato = "HOJA_UNICA" if len(hojas) == 1 else "HOJA_POR_COLABORADOR"
     id_imp = importacion_repo.crear(db, id_usuario, archivo.filename, formato)
@@ -147,9 +176,8 @@ def procesar_archivo(db, archivo, id_usuario):
 
     # RF-02-1 / RF-02-2: registrar o actualizar colaboradores y departamentos
     for v in validos:
-        if v["id_depto"] and v["depto"]:
-            colaborador_repo.guardar_departamento(db, int(v["id_depto"]), v["depto"].title())
-        colaborador_repo.guardar(db, v["id"], v["nombres"].title(), int(v["id_depto"]) if v["id_depto"] else None, v["id_cargo"])
+        id_depto = _id_departamento(db, v.get("id_depto"), v.get("depto"))
+        colaborador_repo.guardar(db, v["id"], v["nombres"].title(), id_depto, v["id_cargo"])
 
     # RF-01-7: almacenar registros válidos
     asistencia_repo.insertar_lote(db, id_imp, validos)
@@ -186,3 +214,59 @@ def procesar_archivo(db, archivo, id_usuario):
         "colaboradores": len({v["id"] for v in validos}),
         "mensaje": f"Se cargaron {len(validos)} de {leidos} marcaciones.",
     }
+
+
+# ---------------------------------------------------------------------------
+# Sprint 3: lectura común para los reportes de horarios (RF-01-10) y de solicitudes (RF-01-9)
+# ---------------------------------------------------------------------------
+
+def leer_tabla(archivo, columnas, requeridas):
+    """Une las filas de todas las hojas que tengan los encabezados `requeridas` (nombres normalizados).
+    Devuelve [(nombre_hoja, numero_fila, {campo: valor})] o None si ninguna hoja tiene el formato."""
+    hojas = pd.read_excel(archivo, sheet_name=None, header=None, dtype=str)
+    filas, reconocida = [], False
+    for nombre_hoja, df in hojas.items():
+        for i in range(min(len(df), 15)):
+            encabezado = [_norm(v) for v in df.iloc[i].tolist()]
+            mapa = {}
+            for j, celda in enumerate(encabezado):
+                if celda in columnas and columnas[celda] not in mapa:
+                    mapa[columnas[celda]] = j
+            if all(r in mapa for r in requeridas):
+                reconocida = True
+                for k in range(i + 1, len(df)):
+                    fila = df.iloc[k].tolist()
+                    if all(_vacio(v) for v in fila):
+                        continue
+                    dato = {c: (None if _vacio(fila[col]) else str(fila[col]).strip()) for c, col in mapa.items()}
+                    filas.append((nombre_hoja, k + 1, dato))
+                break
+    return filas if reconocida else None
+
+
+def validar_archivo(archivo):
+    """Controles comunes previos (RF-01-1). Devuelve un mensaje de error o None."""
+    if archivo is None or archivo.filename == "":
+        return "Debes seleccionar un archivo."
+    _, extension = os.path.splitext(archivo.filename)
+    if extension.lower() not in EXTENSIONES:
+        return "Formato no compatible. Solo se admiten archivos .xlsx y .xls."
+    return None
+
+
+def colaborador_de_fila(db, dato):
+    """RF-02-1: el colaborador debe existir; si no existe y la fila trae su nombre, se registra."""
+    id_col = _id_texto(dato["id"])
+    if colaborador_repo.obtener(db, id_col):
+        return id_col
+    if dato.get("nombres"):
+        id_depto = _id_departamento(db, None, dato.get("depto"))
+        colaborador_repo.guardar(db, id_col, dato["nombres"].title(), id_depto, None)
+        return id_col
+    return None
+
+
+fecha_valida = _fecha
+hora_valida = _hora
+normalizar = _norm
+dma = _dma

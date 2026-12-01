@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     nombre          TEXT NOT NULL,
     contrasena_hash TEXT NOT NULL,
     id_rol          INTEGER NOT NULL REFERENCES roles(id_rol),
-    estado_cuenta   TEXT NOT NULL DEFAULT 'ACTIVA'
+    estado_cuenta   TEXT NOT NULL DEFAULT 'ACTIVA',
+    id_departamento INTEGER REFERENCES departamentos(id_departamento)  -- solo Jefe de área (RF-02-3)
 );
 
 CREATE TABLE IF NOT EXISTS departamentos (
@@ -78,6 +79,38 @@ CREATE TABLE IF NOT EXISTS eventos_auditoria (
     detalle    TEXT
 );
 
+-- Sprint 3 · RF-01-10: horarios y turnos por colaborador (clase Horario del diagrama de clases)
+CREATE TABLE IF NOT EXISTS horarios (
+    id_horario             INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_colaborador         TEXT NOT NULL REFERENCES colaboradores(id_colaborador),
+    tipo_horario           TEXT NOT NULL,             -- FIJO · ROTATIVO · TEMPORAL
+    hora_inicio            TEXT NOT NULL,
+    hora_fin               TEXT NOT NULL,
+    fecha_inicio_vigencia  TEXT NOT NULL,
+    fecha_fin_vigencia     TEXT,                      -- NULL = vigente sin fecha de fin
+    id_importacion         INTEGER REFERENCES importaciones(id_importacion),
+    UNIQUE (id_colaborador, fecha_inicio_vigencia, hora_inicio)
+);
+
+-- Sprint 3 · RF-01-9: permisos, ausencias, vacaciones y horas extras (clase Novedad)
+CREATE TABLE IF NOT EXISTS novedades (
+    id_novedad         INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_colaborador     TEXT NOT NULL REFERENCES colaboradores(id_colaborador),
+    tipo_novedad       TEXT NOT NULL,                 -- PERMISO · AUSENCIA · VACACIONES · HORAS EXTRAS
+    fecha_inicio       TEXT NOT NULL,
+    fecha_fin          TEXT NOT NULL,
+    hora_inicio        TEXT,
+    hora_fin           TEXT,
+    horas              REAL,
+    motivo             TEXT,
+    estado_aprobacion  TEXT NOT NULL,                 -- APROBADO · PENDIENTE · RECHAZADO
+    estado_revision    TEXT NOT NULL DEFAULT 'SIN REVISAR',
+    id_importacion     INTEGER REFERENCES importaciones(id_importacion),
+    UNIQUE (id_colaborador, tipo_novedad, fecha_inicio, hora_inicio)
+);
+
+CREATE INDEX IF NOT EXISTS ix_horario_colab ON horarios(id_colaborador, fecha_inicio_vigencia);
+CREATE INDEX IF NOT EXISTS ix_novedad_colab ON novedades(id_colaborador, fecha_inicio, fecha_fin);
 CREATE INDEX IF NOT EXISTS ix_registro_fecha ON registros_asistencia(fecha);
 CREATE INDEX IF NOT EXISTS ix_registro_colab ON registros_asistencia(id_colaborador);
 """
@@ -90,11 +123,13 @@ ROLES = [
 ]
 
 # Usuarios de prueba (cambiar las contraseñas antes de usar en producción)
+# (usuario, nombre, clave, rol, departamento). El departamento del jefe es el código de Z-BioTime
+# (7 = Logística en los archivos de ejemplo); en el Sprint 5 se asignará en "Cuentas y roles" (RF-05-4).
 USUARIOS_DEMO = [
-    ("admin", "Administrador RR.HH.", "admin123", 1),
-    ("desarrollo", "Desarrollo Organizacional", "desarrollo123", 4),
-    ("jefe", "Jefe de Logística", "jefe123", 2),
-    ("contabilidad", "Contabilidad", "conta123", 3),
+    ("admin", "Administrador RR.HH.", "admin123", 1, None),
+    ("desarrollo", "Desarrollo Organizacional", "desarrollo123", 4, None),
+    ("jefe", "Jefe de Logística", "jefe123", 2, 7),
+    ("contabilidad", "Contabilidad", "conta123", 3, None),
 ]
 
 
@@ -118,14 +153,21 @@ def init_db(app):
     os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
     with sqlite3.connect(app.config["DATABASE"]) as conn:
         conn.executescript(ESQUEMA)
+        # Bases creadas antes del 30/11/2026: agregar la columna del departamento del jefe
+        columnas = [fila[1] for fila in conn.execute("PRAGMA table_info(usuarios)")]
+        if "id_departamento" not in columnas:
+            conn.execute("ALTER TABLE usuarios ADD COLUMN id_departamento INTEGER REFERENCES departamentos(id_departamento)")
         conn.executemany("INSERT OR IGNORE INTO roles VALUES (?, ?, ?)", ROLES)
-        for usuario, nombre, clave, rol in USUARIOS_DEMO:
+        for usuario, nombre, clave, rol, depto in USUARIOS_DEMO:
             existe = conn.execute(
                 "SELECT 1 FROM usuarios WHERE nombre_usuario = ?", (usuario,)
             ).fetchone()
             if not existe:
                 conn.execute(
-                    "INSERT INTO usuarios (nombre_usuario, nombre, contrasena_hash, id_rol) VALUES (?, ?, ?, ?)",
-                    (usuario, nombre, generate_password_hash(clave), rol),
+                    "INSERT INTO usuarios (nombre_usuario, nombre, contrasena_hash, id_rol, id_departamento) VALUES (?, ?, ?, ?, ?)",
+                    (usuario, nombre, generate_password_hash(clave), rol, depto),
                 )
+            elif depto:
+                conn.execute("UPDATE usuarios SET id_departamento = ? WHERE nombre_usuario = ? AND id_departamento IS NULL",
+                             (depto, usuario))
     app.teardown_appcontext(close_db)

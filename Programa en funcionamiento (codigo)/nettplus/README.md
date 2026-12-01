@@ -23,7 +23,7 @@ Abrir **http://127.0.0.1:5000**. La base de datos se crea sola en `data/nettplus
 | Usuario | Contraseña | Rol |
 | --- | --- | --- |
 | admin | admin123 | Asistente de RR.HH. (carga archivos) |
-| jefe | jefe123 | Jefe de área |
+| jefe | jefe123 | Jefe de área (solo ve el departamento 7, Logística, de los archivos de ejemplo) |
 | contabilidad | conta123 | Contabilidad |
 | desarrollo | desarrollo123 | Desarrollo organizacional |
 
@@ -73,13 +73,17 @@ nettplus/
 │   ├── routes/                 Controladores (un Blueprint por módulo)
 │   │   ├── auth.py             M5 Iniciar / cerrar sesión
 │   │   ├── panel.py            Inicio
-│   │   ├── importacion.py      M1 Carga y registro de cargas
-│   │   ├── personal.py         M2 Colaboradores
-│   │   ├── marcaciones.py      M2 Historial de asistencia
-│   │   ├── informes.py         M4 Parte diario
-│   │   └── sistema.py          Opciones del Sprint 3
+│   │   ├── importacion.py      M1 Carga (marcaciones, horarios, solicitudes) y registro de cargas
+│   │   ├── personal.py         M2 Colaboradores (+ exportar)
+│   │   ├── marcaciones.py      M2 Historial de asistencia (+ exportar)
+│   │   ├── novedades.py        Permisos y horas extras · Horarios y turnos (Sprint 3)
+│   │   ├── informes.py         M4 Parte diario (+ exportar)
+│   │   └── sistema.py          Opciones de los Sprints 4 a 6
 │   ├── services/               Lógica de negocio
 │   │   ├── importacion_service.py
+│   │   ├── horario_service.py  RF-01-10 (Sprint 3)
+│   │   ├── novedad_service.py  RF-01-9 (Sprint 3)
+│   │   ├── exportar_service.py RF-04-6 Excel (Sprint 3)
 │   │   ├── asistencia_service.py
 │   │   └── periodo.py          Periodo de corte 21–20
 │   ├── repositories/           Acceso a datos (SQL)
@@ -107,7 +111,8 @@ nettplus/
 
 Las tablas siguen el diagrama de clases de Enterprise Architect: `usuarios`, `roles`, `colaboradores`,
 `departamentos`, `importaciones`, `registros_asistencia` (una fila por marcación), `incidencias_importacion`
-y `eventos_auditoria`.
+y `eventos_auditoria`. En el Sprint 3 se agregan `horarios` (clase Horario) y `novedades` (clase Novedad); las bases
+anteriores las crean solas al iniciar.
 
 > La versión anterior guardaba cada Excel completo como texto JSON en una sola tabla, por eso
 > `netplus.db` llegó a pesar 673 MB. Esa base ya no se usa y se puede borrar.
@@ -121,5 +126,36 @@ y `eventos_auditoria`.
 | M4 Informes | RF-04-1 parte diario |
 | M5 Seguridad | RF-05-1 iniciar sesión · RF-05-2 cerrar sesión (y por inactividad) · RF-05-3 menú y permisos por rol · RF-05-6 eventos de auditoría |
 
-Pendiente para el Sprint 3: indicadores, cierre de periodo, exportar a Excel/PDF, importar permisos y horarios,
-cuentas y roles, correcciones y consulta de trazabilidad.
+Correcciones del cierre del Sprint 2 (30/11/2026):
+
+- RF-01-8: una carga rechazada por formato (extensión, encabezados o columnas) también queda registrada como FALLIDA,
+  con el motivo como incidencia y su evento de auditoría (RN-03).
+- RF-02-3: el Jefe de área solo consulta colaboradores, marcaciones y parte diario de su departamento
+  (columna `usuarios.id_departamento`; las bases anteriores se actualizan solas al iniciar).
+
+## Requisitos implementados en el Sprint 3
+
+| Historia | Requisito | Qué hace el programa |
+| --- | --- | --- |
+| SCRUM-23 Exportar a Excel | RF-04-6 | Botón «Exportar a Excel» en Marcaciones, Parte diario, Personal y Permisos y horas extras. Exporta lo mismo que se ve con los filtros (sin paginar), respeta el departamento del Jefe de área y deja el evento `EXPORTACION` en la auditoría. |
+| Nueva: Importar horarios y turnos | RF-01-10 | Pestaña «Horarios y turnos» en Carga de archivos. Valida campos, vigencia (RN-05) y duplicados. El parte diario mide el atraso con el horario vigente de cada persona (RN-10); un turno temporal prevalece sobre el fijo; sin horario se usa la hora general 08:00. Consulta en «Horarios y turnos». |
+| Nueva: Importar permisos, ausentismos, vacaciones y horas extras | RF-01-9 | Pestaña «Permisos y horas extras». Valida tipo, estado (aprobado / pendiente / rechazado), fechas y horas; calcula las horas de cada solicitud. Si una solicitud pendiente vuelve aprobada o rechazada, se actualiza su estado. Una ausencia, permiso o vacación aprobados dejan el día como «Justificado» en el parte diario. Consulta y exportación en «Permisos y horas extras». |
+| Nueva: Detectar inconsistencias | RF-01-6 | Ya estaba programado; se valida y se cierra en este sprint. |
+| SCRUM-15, SCRUM-25, SCRUM-26 | — | Ya estaban programados; se validan con las pruebas y se cierran en este sprint. |
+| Mejora de usabilidad | RF-05-1 | Botón con ojo en el inicio de sesión para mostrar u ocultar la contraseña. |
+
+**Supuesto por confirmar con NetPlus:** todavía no tenemos un ejemplo real de los reportes de horarios y de solicitudes de
+Z-BioTime. Los nombres de columnas salen de la reunión con NetPlus y están en el diccionario `COLUMNAS` de
+`app/services/horario_service.py` y `app/services/novedad_service.py`; cuando llegue el archivo real basta con ajustarlos.
+Los archivos de prueba se generan con `python data/ejemplos/generar_horarios_solicitudes.py`:
+`horarios_demo.xlsx`, `solicitudes_demo.xlsx` y `solicitudes_demo_actualizacion.xlsx` (la solicitud pendiente ya aprobada).
+
+Demostración sugerida: cargar `marcaciones_demo_hoja_unica.xlsx`, luego `horarios_demo.xlsx` y `solicitudes_demo.xlsx`;
+abrir el parte diario del 21/10/2026 (vacaciones justificadas) y del 27/10/2026 (ausencia pendiente); cargar
+`solicitudes_demo_actualizacion.xlsx` y volver al 27/10/2026 (ahora aprobada); exportar a Excel.
+
+Plan de los próximos sprints (menú con su etiqueta):
+
+- Sprint 4: Indicadores (SCRUM-17, 18, 19; headcount RF-03-1; horas extras RF-03-4).
+- Sprint 5: Cierre de periodo (SCRUM-21, 22; PDF RF-04-7), Cuentas y roles (RF-05-4, incluye asignar el departamento a cada jefe) y Trazabilidad (RF-05-7).
+- Sprint 6: corrección de marcaciones (RF-05-5) y marcar novedad como revisada (RF-04-4).
