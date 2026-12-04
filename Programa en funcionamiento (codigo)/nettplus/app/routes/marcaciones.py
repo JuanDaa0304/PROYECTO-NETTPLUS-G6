@@ -3,7 +3,7 @@ from flask import Blueprint, current_app, render_template, request
 
 from app.db import get_db
 from app.repositories import asistencia_repo, colaborador_repo
-from app.seguridad import ASISTENTE, DESARROLLO, JEFE, departamento_del_jefe, login_requerido
+from app.seguridad import departamento_forzado, login_requerido
 from app.services import exportar_service
 from app.services.asistencia_service import formato_fecha
 from app.services.periodo import a_fecha, periodo_de, ultimos_periodos
@@ -27,7 +27,7 @@ def _filtros(db):
         desde = hasta = ""
     depto = args.get("departamento", type=int)
     departamentos = colaborador_repo.departamentos(db)
-    forzado = departamento_del_jefe()  # RF-02-3: el Jefe de área solo consulta su departamento
+    forzado = departamento_forzado()  # RF-02-3: el Jefe de área solo consulta su departamento
     if forzado:
         depto = forzado
         departamentos = [d for d in departamentos if d["id_departamento"] == forzado]
@@ -36,7 +36,7 @@ def _filtros(db):
 
 
 @bp.route("/")
-@login_requerido(roles=(ASISTENTE, JEFE, DESARROLLO))
+@login_requerido("ver_marcaciones")
 def historial():
     db = get_db()
     f = _filtros(db)
@@ -56,7 +56,7 @@ def historial():
 
 
 @bp.route("/exportar")
-@login_requerido(roles=(ASISTENTE, JEFE, DESARROLLO))
+@login_requerido("ver_marcaciones", ademas="exportar")
 def exportar():
     """RF-04-6: exporta todas las marcaciones que cumplen los filtros (sin paginar)."""
     db = get_db()

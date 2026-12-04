@@ -12,6 +12,7 @@ bp = Blueprint("auth", __name__)
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
+    error = False
     if request.method == "POST":
         db = get_db()
         nombre_usuario = request.form.get("usuario", "").strip()
@@ -23,17 +24,22 @@ def login():
             session.update({
                 "id_usuario": usuario["id_usuario"], "usuario": usuario["nombre_usuario"],
                 "nombre": usuario["nombre"], "id_rol": usuario["id_rol"], "rol": usuario["rol"],
-                "id_departamento": usuario["id_departamento"],
-                "ultima_actividad": datetime.now().isoformat(),
+                "ultima_actividad": datetime.now().isoformat(), "bienvenida": True,
             })
+            db.execute("UPDATE usuarios SET ultimo_acceso = datetime('now', 'localtime') WHERE id_usuario = ?",
+                       (usuario["id_usuario"],))
             auditoria_repo.registrar(db, usuario["id_usuario"], "INICIO_SESION")
             db.commit()
             siguiente = request.args.get("siguiente", "")
-            return redirect(siguiente if siguiente.startswith("/") else url_for("panel.inicio"))
+            return redirect(siguiente if siguiente.startswith("/") and not siguiente.startswith("//") else url_for("panel.inicio"))
         auditoria_repo.registrar(db, None, "ACCESO_RECHAZADO", f"usuario: {nombre_usuario}")
         db.commit()
-        flash("Usuario o contraseña incorrectos. Inténtalo de nuevo.", "error")
-    return render_template("auth/login.html")
+        if usuario and usuario["estado_cuenta"] != "ACTIVA":
+            flash("La cuenta está desactivada. Consulta con el administrador.", "error")
+        else:
+            flash("Usuario o contraseña incorrectos. Inténtalo de nuevo.", "error")
+        error = True
+    return render_template("auth/login.html", error=error), (401 if error else 200)
 
 
 @bp.route("/logout")

@@ -1,5 +1,13 @@
+{# Avisos: dentro del sistema salen como «toast» en la esquina; en el inicio de sesión, dentro del formulario #}
 {% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% if mensajes %}
+  <div class="{{ 'toasts' if session.id_usuario else 'mensajes-en-linea' }}" aria-live="polite">
   {% for categoria, texto in mensajes %}
-    <div class="mensaje {{ categoria }}" role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ texto }}</div>
+    <div class="mensaje {{ categoria }}" role="{{ 'alert' if categoria == 'error' else 'status' }}">
+        <span class="mensaje-texto">{{ texto }}</span>
+        {% if session.id_usuario %}<button type="button" class="mensaje-cerrar" aria-label="Cerrar aviso">×</button><span class="mensaje-tiempo"></span>{% endif %}
+    </div>
   {% endfor %}
+  </div>
+  {% endif %}
 {% endwith %}

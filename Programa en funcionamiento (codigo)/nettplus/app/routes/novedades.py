@@ -4,20 +4,20 @@ from flask import Blueprint, render_template, request
 
 from app.db import get_db
 from app.repositories import colaborador_repo, horario_repo, novedad_repo
-from app.seguridad import ASISTENTE, CONTABILIDAD, DESARROLLO, JEFE, departamento_del_jefe, login_requerido
-from app.services import exportar_service
+from app.seguridad import departamento_forzado, login_requerido
+from app.services import exportar_service, novedad_service
 from app.services.asistencia_service import formato_fecha
 
 bp = Blueprint("novedades", __name__, url_prefix="/novedades")
 
-TIPOS = [("PERMISO", "Permiso"), ("AUSENCIA", "Ausencia"), ("VACACIONES", "Vacaciones"), ("HORAS EXTRAS", "Horas extras")]
-ESTADOS = [("APROBADO", "Aprobado"), ("PENDIENTE", "Pendiente"), ("RECHAZADO", "Rechazado")]
+TIPOS = novedad_service.CATALOGO_TIPOS
+ESTADOS = novedad_service.CATALOGO_ESTADOS
 
 
 def _alcance(db):
     depto = request.args.get("departamento", type=int)
     departamentos = colaborador_repo.departamentos(db)
-    forzado = departamento_del_jefe()
+    forzado = departamento_forzado()
     if forzado:
         depto = forzado
         departamentos = [d for d in departamentos if d["id_departamento"] == forzado]
@@ -35,7 +35,7 @@ def _consulta_novedades(db):
 
 
 @bp.route("/")
-@login_requerido(roles=(ASISTENTE, JEFE, CONTABILIDAD, DESARROLLO))
+@login_requerido("ver_novedades")
 def lista():
     filas, filtros, depto, departamentos, solo = _consulta_novedades(get_db())
     horas_aprobadas = sum((f["horas"] or 0) for f in filas if f["tipo_novedad"] == "HORAS EXTRAS" and f["estado_aprobacion"] == "APROBADO")
@@ -46,7 +46,7 @@ def lista():
 
 
 @bp.route("/exportar")
-@login_requerido(roles=(ASISTENTE, JEFE, CONTABILIDAD, DESARROLLO))
+@login_requerido("ver_novedades", ademas="exportar")
 def exportar():
     db = get_db()
     filas, filtros, depto, departamentos, _ = _consulta_novedades(db)
@@ -65,7 +65,7 @@ def exportar():
 
 
 @bp.route("/horarios")
-@login_requerido(roles=(ASISTENTE, JEFE, DESARROLLO))
+@login_requerido("ver_horarios")
 def horarios():
     db = get_db()
     depto, departamentos, solo = _alcance(db)

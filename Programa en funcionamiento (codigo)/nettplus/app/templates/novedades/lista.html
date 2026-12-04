@@ -8,7 +8,7 @@
         <p>Solicitudes importadas del flujo de aprobación de Z-BioTime: permisos, ausencias, vacaciones y horas extras, con el estado que dio el líder del área.</p>
     </div>
     <div class="acciones">
-        <a class="boton secundario" href="{{ url_for('novedades.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('novedades.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
     </div>
 </div>
 

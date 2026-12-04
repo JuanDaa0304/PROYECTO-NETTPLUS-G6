@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, request
 
 from app.db import get_db
 from app.repositories import asistencia_repo, colaborador_repo
-from app.seguridad import ASISTENTE, JEFE, departamento_del_jefe, login_requerido
+from app.seguridad import departamento_forzado, login_requerido
 from app.services import asistencia_service, exportar_service
 from app.services.asistencia_service import formato_fecha
 
@@ -16,7 +16,7 @@ def _parte(db):
     fecha = request.args.get("fecha") or asistencia_repo.ultima_fecha(db) or date.today().isoformat()
     depto = request.args.get("departamento", type=int)
     departamentos = colaborador_repo.departamentos(db)
-    forzado = departamento_del_jefe()  # RF-02-3: el Jefe de área solo ve el parte de su departamento
+    forzado = departamento_forzado()  # RF-02-3: el Jefe de área solo ve el parte de su departamento
     if forzado:
         depto = forzado
         departamentos = [d for d in departamentos if d["id_departamento"] == forzado]
@@ -25,7 +25,7 @@ def _parte(db):
 
 
 @bp.route("/parte-diario")
-@login_requerido(roles=(ASISTENTE, JEFE))
+@login_requerido("ver_parte_diario")
 def parte_diario():
     fecha, depto, departamentos, detalle, resumen, solo_su_area = _parte(get_db())
     return render_template("informes/parte_diario.html", fecha=fecha, detalle=detalle, resumen=resumen,
@@ -33,7 +33,7 @@ def parte_diario():
 
 
 @bp.route("/parte-diario/exportar")
-@login_requerido(roles=(ASISTENTE, JEFE))
+@login_requerido("ver_parte_diario", ademas="exportar")
 def exportar_parte():
     db = get_db()
     fecha, depto, departamentos, detalle, resumen, _ = _parte(db)

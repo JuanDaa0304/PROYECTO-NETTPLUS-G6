@@ -270,3 +270,73 @@ fecha_valida = _fecha
 hora_valida = _hora
 normalizar = _norm
 dma = _dma
+
+
+# ---------------------------------------------------------------------------
+# Vista previa antes de importar (03/12/2026): revisa el archivo sin guardar nada
+# ---------------------------------------------------------------------------
+
+def analizar(ruta, tipo="MARCACIONES"):
+    """Devuelve lo que el sistema reconoce del archivo: hojas, columnas encontradas y faltantes,
+    cantidad de filas, colaboradores, rango de fechas y una muestra de las primeras filas."""
+    from app.services import horario_service, novedad_service
+    columnas, obligatorios = {
+        "MARCACIONES": (COLUMNAS, OBLIGATORIOS),
+        "HORARIOS": (horario_service.COLUMNAS, horario_service.OBLIGATORIOS),
+        "SOLICITUDES": (novedad_service.COLUMNAS, novedad_service.OBLIGATORIOS),
+    }[tipo]
+    salida = {"ok": False, "hojas": 0, "hojas_reconocidas": [], "columnas": [], "faltan": list(obligatorios.values()),
+              "filas": 0, "colaboradores": 0, "desde": None, "hasta": None, "encabezados": [], "muestra": [], "error": None}
+    try:
+        hojas = pd.read_excel(ruta, sheet_name=None, header=None, dtype=str)
+    except Exception:
+        salida["error"] = "No se pudo leer el archivo. Verifica que sea un Excel válido y que no esté dañado."
+        return salida
+    salida["hojas"] = len(hojas)
+    ids, fechas = set(), []
+    for nombre_hoja, df in hojas.items():
+        mejor, fila_enc, mapa_mejor = 0, None, {}
+        for i in range(min(len(df), 15)):
+            encabezado = [_norm(v) for v in df.iloc[i].tolist()]
+            mapa = {}
+            for j, celda in enumerate(encabezado):
+                if celda in columnas and columnas[celda] not in mapa:
+                    mapa[columnas[celda]] = j
+            if len(mapa) > mejor:
+                mejor, fila_enc, mapa_mejor = len(mapa), i, mapa
+        if fila_enc is None or mejor < 2:
+            continue
+        salida["hojas_reconocidas"].append(nombre_hoja)
+        if not salida["columnas"]:
+            originales = df.iloc[fila_enc].tolist()
+            inverso = {j: campo for campo, j in mapa_mejor.items()}
+            salida["columnas"] = [(str(v) if not _vacio(v) else f"(columna {j + 1})", inverso.get(j))
+                                  for j, v in enumerate(originales)]
+            salida["faltan"] = [texto for campo, texto in obligatorios.items() if campo not in mapa_mejor]
+            usados = sorted(mapa_mejor.values())
+            salida["encabezados"] = [str(originales[j]) for j in usados]
+        for k in range(fila_enc + 1, len(df)):
+            fila = df.iloc[k].tolist()
+            if all(_vacio(v) for v in fila):
+                continue
+            salida["filas"] += 1
+            if "id" in mapa_mejor and not _vacio(fila[mapa_mejor["id"]]):
+                ids.add(_id_texto(fila[mapa_mejor["id"]]))
+            campo_fecha = "fecha" if "fecha" in mapa_mejor else ("desde" if "desde" in mapa_mejor else None)
+            if campo_fecha and not _vacio(fila[mapa_mejor[campo_fecha]]):
+                f = _fecha(fila[mapa_mejor[campo_fecha]])
+                if f:
+                    fechas.append(f)
+            if len(salida["muestra"]) < 8:
+                usados = sorted(mapa_mejor.values())
+                salida["muestra"].append(["" if _vacio(fila[j]) else str(fila[j]) for j in usados])
+    salida["colaboradores"] = len(ids)
+    if fechas:
+        salida["desde"], salida["hasta"] = min(fechas), max(fechas)
+    salida["ok"] = bool(salida["hojas_reconocidas"]) and not salida["faltan"]
+    if not salida["hojas_reconocidas"]:
+        salida["error"] = ("No se encontró la fila de encabezados del reporte de " +
+                           {"MARCACIONES": "marcaciones", "HORARIOS": "horarios", "SOLICITUDES": "solicitudes"}[tipo] +
+                           ". Revisa que elegiste la pestaña correcta.")
+    salida["formato"] = ("Una hoja por colaborador" if len(salida["hojas_reconocidas"]) > 1 else "Todos en una sola hoja")
+    return salida

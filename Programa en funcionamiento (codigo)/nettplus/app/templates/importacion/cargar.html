@@ -22,15 +22,19 @@
 
 <div class="rejilla-2">
     <section class="panel">
-        <form method="POST" enctype="multipart/form-data" id="form-carga">
+        <form method="POST" enctype="multipart/form-data" id="form-carga" data-tour="carga">
             <input type="hidden" name="tipo" value="{{ tipo if tipo in TIPOS else 'MARCACIONES' }}">
+            <input type="hidden" name="accion" value="previsualizar">
             <div class="zona-carga" id="zona-carga">
-                {{ icono('excel') }}
-                <h2>Elige el archivo de {{ (TIPOS[tipo][0] if tipo in TIPOS else 'Marcaciones')|lower }}</h2>
-                <p>Formatos .xlsx o .xls, hasta 10 MB. También puedes arrastrarlo aquí.</p>
-                <input type="file" name="archivo" id="archivo" accept=".xlsx,.xls" required>
+                <div class="zona-icono">{{ icono('excel') }}</div>
+                <h2>Arrastra aquí el archivo de {{ (TIPOS[tipo][0] if tipo in TIPOS else 'Marcaciones')|lower }}</h2>
+                <p>o elígelo desde tu computadora · .xlsx o .xls, hasta 10 MB</p>
+                <label class="boton secundario elegir-archivo" for="archivo">{{ icono('buscar') }} Elegir archivo</label>
+                <input type="file" name="archivo" id="archivo" accept=".xlsx,.xls" required class="oculto-visual">
                 <div class="archivo-elegido" id="archivo-elegido" aria-live="polite"></div>
-                <button class="boton" type="submit">{{ icono('carga') }} Cargar y validar</button>
+                <div class="progreso" id="progreso" hidden><span class="progreso-barra"><i id="progreso-relleno"></i></span><small id="progreso-texto">Subiendo… 0 %</small></div>
+                <button class="boton" type="submit" id="boton-cargar">{{ icono('ojo') }} Revisar archivo</button>
+                <p class="nota-zona">Primero verás una vista previa. No se guarda nada hasta que confirmes.</p>
             </div>
         </form>
     </section>

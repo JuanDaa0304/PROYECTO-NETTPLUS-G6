@@ -1,4 +1,8 @@
-"""Configuración general de la aplicación NettPlus."""
+"""Configuración técnica de la aplicación NettPlus.
+
+Las reglas de negocio (hora de entrada, tolerancia, periodo de corte, inactividad, umbrales de
+alertas) ya no están aquí: viven en la tabla `parametros` y se cambian en «Parámetros y feriados».
+"""
 import os
 import secrets
 
@@ -12,15 +16,15 @@ class Config:
     # Base de datos SQLite dentro de la carpeta data/
     DATABASE = os.environ.get("NETTPLUS_DB", os.path.join(BASE_DIR, "data", "nettplus.db"))
 
+    # Carpeta temporal para la vista previa de los archivos antes de importarlos
+    CARPETA_TEMPORAL = os.environ.get("NETTPLUS_TMP", os.path.join(BASE_DIR, "data", "tmp"))
+
     # Límite de tamaño del archivo Excel (10 MB)
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024
 
-    # RNF-16: cierre de sesión tras 15 minutos de inactividad
-    MINUTOS_INACTIVIDAD = 15
-
-    # Hora de entrada general: se usa para quien no tiene horario importado (RF-01-10)
-    HORA_ENTRADA_DEFECTO = "08:00"
-    TOLERANCIA_MINUTOS = 5
+    # Cuenta de administrador que se crea la primera vez (se pide cambiar la clave al ingresar)
+    ADMIN_USUARIO = os.environ.get("NETTPLUS_ADMIN_USUARIO", "administrador")
+    ADMIN_CLAVE = os.environ.get("NETTPLUS_ADMIN_CLAVE", "Nettplus2026")
 
     # Registros por página en las tablas
     POR_PAGINA = 25

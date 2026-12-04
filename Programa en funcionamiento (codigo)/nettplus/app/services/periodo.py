@@ -1,6 +1,7 @@
 """Reglas de fechas de NetPlus.
 
-RN-04: el periodo de corte va del día 21 de un mes al día 20 del mes siguiente.
+RN-04: el periodo de corte va del día 21 de un mes al día 20 del mes siguiente. El día de inicio
+es el parámetro «dia_inicio_corte» (Parámetros y feriados).
 """
 from datetime import date, datetime
 
@@ -8,18 +9,29 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
          "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 
-def periodo_de(fecha):
+def _dia_corte():
+    from app.services import parametros
+    dia = parametros.entero("dia_inicio_corte")
+    return min(max(dia, 2), 28)  # entre 2 y 28 para que exista en todos los meses
+
+
+def periodo_de(fecha, dia_inicio=None):
     """Devuelve (inicio, fin) del periodo de corte que contiene la fecha."""
-    if fecha.day >= 21:
-        inicio = date(fecha.year, fecha.month, 21)
+    dia = dia_inicio or _dia_corte()
+    if fecha.day >= dia:
+        inicio = date(fecha.year, fecha.month, dia)
         fin_mes, fin_anio = (fecha.month % 12) + 1, fecha.year + (1 if fecha.month == 12 else 0)
-        fin = date(fin_anio, fin_mes, 20)
+        fin = date(fin_anio, fin_mes, dia - 1)
     else:
         ini_mes = 12 if fecha.month == 1 else fecha.month - 1
         ini_anio = fecha.year - 1 if fecha.month == 1 else fecha.year
-        inicio = date(ini_anio, ini_mes, 21)
-        fin = date(fecha.year, fecha.month, 20)
+        inicio = date(ini_anio, ini_mes, dia)
+        fin = date(fecha.year, fecha.month, dia - 1)
     return inicio, fin
+
+
+def periodo_anterior(inicio):
+    return periodo_de(date.fromordinal(inicio.toordinal() - 1))
 
 
 def nombre_periodo(inicio, fin):
@@ -33,7 +45,7 @@ def ultimos_periodos(cantidad=6, referencia=None):
     inicio, fin = periodo_de(ref)
     for _ in range(cantidad):
         salida.append((inicio.isoformat(), nombre_periodo(inicio, fin), inicio, fin))
-        inicio, fin = periodo_de(date.fromordinal(inicio.toordinal() - 1))
+        inicio, fin = periodo_anterior(inicio)
     return salida
 
 

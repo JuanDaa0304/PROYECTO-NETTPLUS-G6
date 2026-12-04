@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% from "partials/iconos.html" import icono %}
+{% from "partials/componentes.html" import avatar %}
 {% block titulo %}Personal{% endblock %}
 {% block contenido %}
 <div class="encabezado">
     <div>
         <h1>Personal</h1>
-        <p>Colaboradores registrados a partir de los reportes de Z-BioTime, identificados por su código.</p>
+        <p>Colaboradores registrados desde los reportes de Z-BioTime, con sus estadísticas del corte <strong>{{ periodo }}</strong>. Toca un nombre para abrir su ficha.</p>
     </div>
     <div class="acciones">
-        <a class="boton secundario" href="{{ url_for('personal.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('personal.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
     </div>
 </div>
 
@@ -24,6 +25,15 @@
             {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
         </select>
     </div>
+    <div>
+        <label for="orden">Ordenar por</label>
+        <select id="orden" name="orden">
+            <option value="">Nombre</option>
+            <option value="puntualidad" {{ 'selected' if orden == 'puntualidad' }}>Menor puntualidad</option>
+            <option value="atrasos" {{ 'selected' if orden == 'atrasos' }}>Más atrasos</option>
+            <option value="faltas" {{ 'selected' if orden == 'faltas' }}>Más faltas</option>
+        </select>
+    </div>
     <div class="botones">
         <button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button>
         <a class="boton secundario" href="{{ url_for('personal.lista') }}">Limpiar</a>
@@ -31,25 +41,28 @@
 </form>
 
 {% if colaboradores %}
-<div class="tabla-envoltura">
-<table>
-    <thead><tr><th>Código</th><th>Nombres</th><th>Departamento</th><th>Estado</th><th class="num">Marcaciones</th><th>Última marcación</th><th></th></tr></thead>
+<div class="tabla-envoltura revelar">
+<table class="tabla-personal">
+    <thead><tr><th>Colaborador</th><th>Departamento</th><th>Estado</th><th class="num">Marcaciones</th><th>Asistencia</th><th>Puntualidad</th><th class="num">Atrasos</th><th class="num">Faltas</th><th></th></tr></thead>
     <tbody>
     {% for c in colaboradores %}
-        <tr>
-            <td class="codigo">{{ c.id_colaborador }}</td>
-            <td>{{ c.nombres }}</td>
+        {% set t = stats.get(c.id_colaborador, {}) %}
+        <tr class="fila-enlace" data-href="{{ url_for('personal.ficha', id_colaborador=c.id_colaborador) }}">
+            <td><div class="persona">{{ avatar(c.nombres) }}<span><a href="{{ url_for('personal.ficha', id_colaborador=c.id_colaborador) }}">{{ c.nombres }}</a><small>Código {{ c.id_colaborador }}</small></span></div></td>
             <td>{{ c.departamento or '—' }}</td>
             <td><span class="estado {{ 'bien' if c.estado_laboral == 'ACTIVO' else 'mal' }}">{{ c.estado_laboral|capitalize }}</span></td>
             <td class="num">{{ c.marcaciones }}</td>
-            <td>{{ c.ultima_fecha|fecha }}</td>
-            <td><a href="{{ url_for('marcaciones.historial', q=c.id_colaborador) }}">Ver historial</a></td>
+            <td>{% if t.asistencia_pct is not none and t %}<span class="medidor {{ 'bajo' if t.asistencia_pct < 85 else ('medio' if t.asistencia_pct < 95 else 'alto') }}"><i style="--ancho: {{ t.asistencia_pct }}%"></i></span> {{ t.asistencia_pct }} %{% else %}—{% endif %}</td>
+            <td>{% if t.puntualidad_pct is not none and t %}<span class="medidor {{ 'bajo' if t.puntualidad_pct < 70 else ('medio' if t.puntualidad_pct < 90 else 'alto') }}"><i style="--ancho: {{ t.puntualidad_pct }}%"></i></span> {{ t.puntualidad_pct }} %{% else %}—{% endif %}</td>
+            <td class="num">{% if t.atrasos %}<span class="estado alerta">{{ t.atrasos }}</span>{% else %}{{ t.atrasos if t else '—' }}{% endif %}</td>
+            <td class="num">{% if t.faltas %}<span class="estado mal">{{ t.faltas }}</span>{% else %}{{ t.faltas if t else '—' }}{% endif %}</td>
+            <td class="acciones-fila"><a href="{{ url_for('personal.ficha', id_colaborador=c.id_colaborador) }}">Ver ficha</a>{% if puede('ver_marcaciones') %} · <a href="{{ url_for('marcaciones.historial', q=c.id_colaborador) }}">Ver historial</a>{% endif %}</td>
         </tr>
     {% endfor %}
     </tbody>
 </table>
 </div>
-<p class="nota" style="margin-top:10px">{{ colaboradores|length }} colaborador(es)</p>
+<p class="nota" style="margin-top:10px">{{ colaboradores|length }} colaborador(es) · estadísticas calculadas con la tolerancia de {{ param.tolerancia_minutos }} min y el horario de cada persona.</p>
 {% else %}
 <div class="tabla-envoltura"><div class="vacio"><strong>No hay colaboradores que coincidan</strong>{% if q or depto %}Prueba con otro código o quita el filtro de departamento.{% else %}Se registran automáticamente al cargar el primer reporte de marcaciones.{% endif %}</div></div>
 {% endif %}

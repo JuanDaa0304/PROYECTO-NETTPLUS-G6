@@ -26,6 +26,9 @@ TIPOS = {"permiso": "PERMISO", "ausencia": "AUSENCIA", "ausentismo": "AUSENCIA",
          "vacaciones": "VACACIONES", "vacacion": "VACACIONES", "horas extras": "HORAS EXTRAS",
          "hora extra": "HORAS EXTRAS", "horas extra": "HORAS EXTRAS", "horas suplementarias": "HORAS EXTRAS",
          "suplementarias": "HORAS EXTRAS", "extraordinarias": "HORAS EXTRAS"}
+# Catálogos para filtros y etiquetas (única definición, la usan las pantallas)
+CATALOGO_TIPOS = [("PERMISO", "Permiso"), ("AUSENCIA", "Ausencia"), ("VACACIONES", "Vacaciones"), ("HORAS EXTRAS", "Horas extras")]
+CATALOGO_ESTADOS = [("APROBADO", "Aprobado"), ("PENDIENTE", "Pendiente"), ("RECHAZADO", "Rechazado")]
 ESTADOS = {"aprobado": "APROBADO", "aprobada": "APROBADO", "pendiente": "PENDIENTE",
            "rechazado": "RECHAZADO", "rechazada": "RECHAZADO"}
 

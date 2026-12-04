@@ -13,9 +13,11 @@
     </div>
 </div>
 
-<section class="resultado" aria-label="Resultado de la carga">
-    <div><span>Filas leídas</span><strong>{{ c.registros_leidos }}</strong></div>
-    <div><span>{{ {'HORARIOS':'Horarios guardados','SOLICITUDES':'Solicitudes guardadas'}.get(c.tipo_importacion, 'Marcaciones guardadas') }}</span><strong style="color:var(--verde-oscuro)">{{ c.registros_cargados }}</strong></div>
+{% if celebrar %}<div class="celebracion" data-confeti aria-hidden="true"></div>
+<div class="mensaje exito revelar">🎉 Carga perfecta: todas las filas se guardaron sin errores.</div>{% endif %}
+<section class="resultado revelar" aria-label="Resultado de la carga">
+    <div><span>Filas leídas</span><strong data-contar="{{ c.registros_leidos }}">{{ c.registros_leidos }}</strong></div>
+    <div><span>{{ {'HORARIOS':'Horarios guardados','SOLICITUDES':'Solicitudes guardadas'}.get(c.tipo_importacion, 'Marcaciones guardadas') }}</span><strong style="color:var(--verde-oscuro)" data-contar="{{ c.registros_cargados }}">{{ c.registros_cargados }}</strong></div>
     <div><span>Filas con error</span><strong style="color:var(--rojo)">{{ c.registros_con_error }}</strong></div>
     <div><span>{{ 'Días inconsistentes' if c.tipo_importacion == 'MARCACIONES' else 'Fechas inconsistentes' }}</span><strong style="color:#7A6A00">{{ incidencias|selectattr('tipo_incidencia', 'equalto', 'INCONSISTENTE')|list|length }}</strong></div>
 </section>

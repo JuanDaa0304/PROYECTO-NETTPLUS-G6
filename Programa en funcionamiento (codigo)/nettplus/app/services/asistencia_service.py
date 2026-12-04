@@ -6,9 +6,8 @@ ausencias o permisos aprobados justifican el día (RF-01-9).
 """
 from datetime import date, datetime
 
-from flask import current_app
-
 from app.repositories import asistencia_repo, colaborador_repo, horario_repo, importacion_repo, novedad_repo
+from app.services import parametros
 from app.services.periodo import periodo_de
 
 
@@ -22,9 +21,9 @@ def minutos_atraso(primera_entrada, hora_inicio=None):
     Si el colaborador no tiene horario importado (RF-01-10) se usa la hora general configurada."""
     if not primera_entrada:
         return 0
-    inicio = _minutos(hora_inicio or current_app.config["HORA_ENTRADA_DEFECTO"])
+    inicio = _minutos(hora_inicio or parametros.texto("hora_entrada_defecto"))
     diferencia = _minutos(primera_entrada) - inicio
-    return diferencia if diferencia > current_app.config["TOLERANCIA_MINUTOS"] else 0
+    return diferencia if diferencia > parametros.entero("tolerancia_minutos") else 0
 
 
 ETIQUETA_NOVEDAD = {"PERMISO": "Permiso", "AUSENCIA": "Ausencia", "VACACIONES": "Vacaciones"}
@@ -36,12 +35,18 @@ def parte_diario(db, fecha, id_departamento=None):
     novedades = novedad_repo.del_dia(db, fecha)
     detalle = []
     resumen = {"presentes": 0, "ausentes": 0, "atrasos": 0, "observados": 0, "justificados": 0}
+    feriado = parametros.feriados(fecha, fecha).get(fecha)
+    laborable = date.fromisoformat(fecha).isoweekday() in parametros.dias_laborables()
+    resumen["feriado"] = feriado
+    resumen["laborable"] = laborable
     for f in filas:
         horario = horarios.get(f["id_colaborador"])
         novedad = novedades.get(f["id_colaborador"])
         aprobada = novedad is not None and novedad["estado_aprobacion"] == "APROBADO"
         atraso = minutos_atraso(f["primera_entrada"], horario["hora_inicio"] if horario else None)
-        if f["marcaciones"] == 0:
+        if f["marcaciones"] == 0 and (feriado or not laborable):
+            estado = "Feriado" if feriado else "No laborable"
+        elif f["marcaciones"] == 0:
             if aprobada:  # RF-01-9: ausencia, permiso o vacaciones aprobados
                 estado = "Justificado"
                 resumen["justificados"] += 1
@@ -64,7 +69,7 @@ def parte_diario(db, fecha, id_departamento=None):
             estado = "A tiempo"
             resumen["presentes"] += 1
         texto_horario = (f"{horario['hora_inicio']}–{horario['hora_fin']} · {horario['tipo_horario'].capitalize()}"
-                         if horario else f"{current_app.config['HORA_ENTRADA_DEFECTO']} · General")
+                         if horario else f"{parametros.texto('hora_entrada_defecto')} · General")
         texto_novedad = (f"{ETIQUETA_NOVEDAD.get(novedad['tipo_novedad'], novedad['tipo_novedad'].capitalize())} "
                          f"({novedad['estado_aprobacion'].lower()})" if novedad else "")
         detalle.append({**dict(f), "atraso": atraso, "estado": estado, "horario": texto_horario, "novedad": texto_novedad})

@@ -106,10 +106,11 @@ def test_login_tiene_boton_para_ver_la_clave(cliente):
 
 
 def test_menu_con_plan_de_sprints(cliente):
+    """Indicadores y Trazabilidad ya están programados; solo el Cierre de periodo sigue planificado (Sprint 5)."""
     html = ingresar(cliente, "desarrollo", "desarrollo123").get_data(as_text=True)
-    assert '<span class="pendiente">Sprint 4</span>' in html and '<span class="pendiente">Sprint 5</span>' in html
+    assert '<span class="pendiente">Sprint 5</span>' in html and '<span class="pendiente">Sprint 4</span>' not in html
     assert '<span class="pendiente">Sprint 3</span>' not in html
-    assert "Planificado para el Sprint 5" in cliente.get("/modulo/trazabilidad").get_data(as_text=True)
+    assert "Planificado para el Sprint 5" in cliente.get("/modulo/cierre").get_data(as_text=True)
 
 
 def test_importar_horarios_y_atraso_segun_turno(cliente, app):
