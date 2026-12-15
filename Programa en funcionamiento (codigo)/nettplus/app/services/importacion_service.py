@@ -4,6 +4,8 @@ Cubre: RF-01-1 cargar archivo · RF-01-2 identificar formato · RF-01-3 validar 
 RF-01-4 duplicados · RF-01-5 incompletos · RF-01-6 inconsistencias
 RF-01-7 almacenar registros válidos · RF-01-8 registrar resultado (también las cargas rechazadas) · RF-02-1/02-2 colaboradores
 """
+import csv
+import io
 import os
 import re
 import unicodedata
@@ -17,7 +19,7 @@ def _dma(fecha_iso):
 
 from app.repositories import asistencia_repo, auditoria_repo, colaborador_repo, importacion_repo
 
-EXTENSIONES = {".xlsx", ".xls"}
+EXTENSIONES = {".xlsx", ".xls", ".csv"}
 
 # Columnas del "Reporte de Marcaciones" de Z-BioTime (nombre normalizado -> campo interno)
 COLUMNAS = {
@@ -89,7 +91,7 @@ def _id_departamento(db, id_texto, nombre):
 
 def leer_hojas(archivo):
     """RF-01-2: lee todas las hojas y ubica la fila de encabezados de cada una."""
-    hojas = pd.read_excel(archivo, sheet_name=None, header=None, dtype=str)
+    hojas = _leer_archivo(archivo)
     encontradas = []
     for nombre_hoja, df in hojas.items():
         for i in range(min(len(df), 15)):
@@ -121,17 +123,17 @@ def procesar_archivo(db, archivo, id_usuario):
         return {"ok": False, "mensaje": "Debes seleccionar un archivo."}
     _, extension = os.path.splitext(archivo.filename)
     if extension.lower() not in EXTENSIONES:
-        return registrar_fallida(db, archivo, id_usuario, "Formato no compatible. Solo se admiten archivos .xlsx y .xls.")
+        return registrar_fallida(db, archivo, id_usuario, "Formato no compatible. Solo se admiten archivos .xlsx, .xls y .csv.")
 
     try:
         hojas = leer_hojas(archivo)
     except Exception:
-        return registrar_fallida(db, archivo, id_usuario, "No se pudo leer el archivo. Verifica que sea un Excel válido.")
+        return registrar_fallida(db, archivo, id_usuario, "No se pudo leer el archivo. Verifica que sea un Excel o CSV válido.")
     if not hojas:
         return registrar_fallida(db, archivo, id_usuario, "No se reconoce el formato: no se encontró la fila de encabezados "
                                                            "(Id del Empleado, Fecha, Hora, Tipo de Marcación).")
 
-    faltan = [texto for campo, texto in OBLIGATORIOS.items() if campo not in hojas[0][3]]
+    faltan = [texto for campo, texto in OBLIGATORIOS.items() if any(campo not in h[3] for h in hojas)]
     if faltan:
         return registrar_fallida(db, archivo, id_usuario, "Faltan columnas obligatorias: " + ", ".join(faltan) + ".")
 
@@ -160,6 +162,9 @@ def procesar_archivo(db, archivo, id_usuario):
                 incidencias.append((n_fila, "INCOMPLETO", f"{prefijo}fila {n_fila}: {campo} no válida ({dato[campo.lower()]})"))
                 continue
 
+            if _norm(dato["tipo_marcacion"]) not in ("entrada", "salida"):
+                incidencias.append((n_fila, "INCOMPLETO", f"{prefijo}fila {n_fila}: tipo de marcación no válido"))
+                continue
             id_col = _id_texto(dato["id"])
             clave = (id_col, fecha, hora)
             if clave in vistos or asistencia_repo.existe(db, *clave):
@@ -223,7 +228,7 @@ def procesar_archivo(db, archivo, id_usuario):
 def leer_tabla(archivo, columnas, requeridas):
     """Une las filas de todas las hojas que tengan los encabezados `requeridas` (nombres normalizados).
     Devuelve [(nombre_hoja, numero_fila, {campo: valor})] o None si ninguna hoja tiene el formato."""
-    hojas = pd.read_excel(archivo, sheet_name=None, header=None, dtype=str)
+    hojas = _leer_archivo(archivo)
     filas, reconocida = [], False
     for nombre_hoja, df in hojas.items():
         for i in range(min(len(df), 15)):
@@ -250,7 +255,7 @@ def validar_archivo(archivo):
         return "Debes seleccionar un archivo."
     _, extension = os.path.splitext(archivo.filename)
     if extension.lower() not in EXTENSIONES:
-        return "Formato no compatible. Solo se admiten archivos .xlsx y .xls."
+        return "Formato no compatible. Solo se admiten archivos .xlsx, .xls y .csv."
     return None
 
 
@@ -288,9 +293,9 @@ def analizar(ruta, tipo="MARCACIONES"):
     salida = {"ok": False, "hojas": 0, "hojas_reconocidas": [], "columnas": [], "faltan": list(obligatorios.values()),
               "filas": 0, "colaboradores": 0, "desde": None, "hasta": None, "encabezados": [], "muestra": [], "error": None}
     try:
-        hojas = pd.read_excel(ruta, sheet_name=None, header=None, dtype=str)
+        hojas = _leer_archivo(ruta)
     except Exception:
-        salida["error"] = "No se pudo leer el archivo. Verifica que sea un Excel válido y que no esté dañado."
+        salida["error"] = "No se pudo leer el archivo. Verifica que sea un Excel o CSV válido y que no esté dañado."
         return salida
     salida["hojas"] = len(hojas)
     ids, fechas = set(), []
@@ -340,3 +345,24 @@ def analizar(ruta, tipo="MARCACIONES"):
                            ". Revisa que elegiste la pestaña correcta.")
     salida["formato"] = ("Una hoja por colaborador" if len(salida["hojas_reconocidas"]) > 1 else "Todos en una sola hoja")
     return salida
+
+
+def _leer_archivo(archivo):
+    """Lee Excel o CSV (UTF-8/Windows-1252; coma, punto y coma o tabulador)."""
+    nombre = getattr(archivo, 'filename', str(archivo))
+    if not nombre.lower().endswith('.csv'):
+        return pd.read_excel(archivo, sheet_name=None, header=None, dtype=str)
+    if isinstance(archivo, (str, os.PathLike)):
+        with open(archivo, 'rb') as entrada:
+            contenido = entrada.read()
+    else:
+        archivo.seek(0)
+        contenido = archivo.read()
+    try:
+        texto = contenido.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        texto = contenido.decode('cp1252')
+    # La fila de título puede tener menos columnas que los datos.
+    delimitador = max((',', ';', '\t'), key=lambda d: max((l.count(d) for l in texto.splitlines()[:15]), default=0))
+    filas = list(csv.reader(io.StringIO(texto), delimiter=delimitador))
+    return {'CSV': pd.DataFrame(filas)}

@@ -1,6 +1,6 @@
 """Resumen de nómina del periodo de corte (para Contabilidad): días laborados, faltas, atrasos,
 horas extras aprobadas y solicitudes pendientes por colaborador. Se puede exportar a Excel."""
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, request
 
 from app.db import get_db
 from app.routes._filtros import periodo_y_alcance
@@ -39,6 +39,7 @@ def exportar():
     p, filas, tot, listos = _datos(db)
     subtitulo = (f"Periodo de corte {p['nombre']} · {tot['dias_evaluados']} días evaluados · "
                  f"{listos} de {len(filas)} colaboradores listos para nómina")
+    subtitulo += " · Departamento: " + next((d["nombre"] for d in p["departamentos"] if d["id_departamento"] == p["depto"]), "Sin departamento asignado" if p["solo_su_area"] else "Todos")
     datos = [(f["id_colaborador"], f["nombres"], f["departamento"] or "", f["t"]["evaluados"], f["t"]["asistidos"],
               f["t"]["faltas"], f["t"]["justificados"], f["t"]["atrasos"], f["t"]["min_atraso"], f["t"]["incompletos"],
               f["t"]["horas_extras"], f["t"]["pendientes"], "Listo" if f["listo"] else "Revisar") for f in filas]
@@ -46,4 +47,4 @@ def exportar():
                                 ["Código", "Colaborador", "Departamento", "Días evaluados", "Días asistidos",
                                  "Faltas sin justificar", "Días justificados", "Atrasos", "Minutos de atraso",
                                  "Marcaciones incompletas", "Horas extras aprobadas", "Solicitudes pendientes", "Estado"], datos)
-    return exportar_service.enviar(db, wb, f"nomina_{p['clave']}.xlsx", subtitulo)
+    return exportar_service.enviar_formato(db, wb, f"nomina_{p['clave']}.xlsx", subtitulo, request.args.get("formato"))

@@ -38,6 +38,9 @@ def _filtros(db):
 @bp.route("/")
 @login_requerido("ver_marcaciones")
 def historial():
+    from flask import session
+    from secrets import token_urlsafe
+    session.setdefault("csrf_correccion", token_urlsafe(32))
     db = get_db()
     f = _filtros(db)
     pagina = max(request.args.get("pagina", 1, type=int), 1)
@@ -72,3 +75,22 @@ def exportar():
                                 ["Fecha", "Hora", "Marcación", "Código", "Colaborador", "Departamento", "Forma", "Fuente"], datos)
     sufijo = f"_{f['desde']}_a_{f['hasta']}" if f["desde"] and f["hasta"] else ""
     return exportar_service.enviar(db, wb, f"marcaciones{sufijo}.xlsx", f"{total} marcaciones. {subtitulo}")
+
+
+@bp.route('/corregir', methods=['POST'])
+@login_requerido('ver_marcaciones', ademas='corregir_marcaciones')
+def corregir():
+    from flask import abort, flash, redirect, session, url_for
+    from hmac import compare_digest
+    from app.services.correccion_service import corregir as aplicar
+    token = session.get('csrf_correccion','')
+    if not token or not compare_digest(token, request.form.get('csrf','')):
+        abort(400)
+    try:
+        aplicar(get_db(), session['id_usuario'], departamento_forzado(), request.form)
+        flash('Corrección registrada.', 'exito')
+    except PermissionError:
+        abort(403)
+    except ValueError as e:
+        flash(str(e), 'error')
+    return redirect(url_for('marcaciones.historial', q=request.form.get('id_colaborador','')))

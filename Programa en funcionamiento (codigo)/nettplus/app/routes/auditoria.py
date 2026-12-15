@@ -11,7 +11,7 @@ bp = Blueprint("auditoria", __name__, url_prefix="/trazabilidad")
 ACCIONES = {
     "INICIO_SESION": ("Inició sesión", "acceso"), "CIERRE_SESION": ("Cerró sesión", "acceso"),
     "ACCESO_RECHAZADO": ("Acceso rechazado", "peligro"), "IMPORTACION": ("Cargó un archivo", "carga"),
-    "EXPORTACION": ("Exportó a Excel", "exporta"), "USUARIO_CREADO": ("Creó una cuenta", "admin"),
+    "EXPORTACION": ("Exportó a Excel", "exporta"), "EXPORTACION_PDF": ("Exportó a PDF", "exporta"), "CORRECCION_MARCACION": ("Corrigió marcación", "admin"), "USUARIO_CREADO": ("Creó una cuenta", "admin"),
     "USUARIO_EDITADO": ("Editó una cuenta", "admin"), "CLAVE_RESTABLECIDA": ("Restableció una contraseña", "admin"),
     "CAMBIO_CLAVE": ("Cambió su contraseña", "acceso"), "ROL_CREADO": ("Creó un rol", "admin"),
     "ROL_EDITADO": ("Cambió permisos de un rol", "admin"), "ROL_ELIMINADO": ("Eliminó un rol", "admin"),

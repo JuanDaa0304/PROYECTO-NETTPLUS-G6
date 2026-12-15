@@ -25,6 +25,15 @@ def _consulta(db):
     return texto, depto, departamentos, forzado
 
 
+def _ordenar(colaboradores, stats, orden):
+    if orden in ("puntualidad", "atrasos", "faltas"):
+        clave = {"puntualidad": lambda c: (stats.get(c["id_colaborador"], {}).get("puntualidad_pct") or -1),
+                 "atrasos": lambda c: -(stats.get(c["id_colaborador"], {}).get("atrasos") or 0),
+                 "faltas": lambda c: -(stats.get(c["id_colaborador"], {}).get("faltas") or 0)}[orden]
+        colaboradores = sorted(colaboradores, key=clave)
+    return colaboradores
+
+
 @bp.route("/")
 @login_requerido("ver_personal")
 def lista():
@@ -36,11 +45,7 @@ def lista():
     ev = est.evaluar(db, ini, fin, depto)
     stats = {c["id_colaborador"]: c["totales"] for c in ev["colaboradores"]}
     orden = request.args.get("orden", "")
-    if orden in ("puntualidad", "atrasos", "faltas"):
-        clave = {"puntualidad": lambda c: (stats.get(c["id_colaborador"], {}).get("puntualidad_pct") or -1),
-                 "atrasos": lambda c: -(stats.get(c["id_colaborador"], {}).get("atrasos") or 0),
-                 "faltas": lambda c: -(stats.get(c["id_colaborador"], {}).get("faltas") or 0)}[orden]
-        colaboradores = sorted(colaboradores, key=clave)
+    colaboradores = _ordenar(colaboradores, stats, orden)
     return render_template("personal/lista.html", colaboradores=colaboradores, departamentos=departamentos, q=texto,
                            depto=depto, solo_su_area=bool(forzado), stats=stats, periodo=nombre_periodo(ini, fin),
                            periodo_clave=ini.isoformat(), orden=orden)
@@ -132,8 +137,10 @@ def exportar():
     filas = colaborador_repo.listar(db, texto, depto)
     ini, fin = est.periodo_referencia(db)
     stats = {c["id_colaborador"]: c["totales"] for c in est.evaluar(db, ini, fin, depto)["colaboradores"]}
-    nombre_depto = next((d["nombre"] for d in departamentos if d["id_departamento"] == depto), "")
+    nombre_depto = next((d["nombre"] for d in departamentos if d["id_departamento"] == depto), "Sin departamento asignado" if depto == -1 else "Todos")
     subtitulo = exportar_service.texto_filtros(Departamento=nombre_depto, Búsqueda=texto) + f" · Estadísticas del corte {nombre_periodo(ini, fin)}"
+    orden = request.args.get("orden", "")
+    filas = _ordenar(filas, stats, orden)
     datos = []
     for c in filas:
         t = stats.get(c["id_colaborador"], {})
@@ -143,4 +150,4 @@ def exportar():
     wb = exportar_service.libro("Personal", subtitulo,
                                 ["Código", "Nombres", "Departamento", "Estado", "Marcaciones", "Última marcación",
                                  "Asistencia %", "Puntualidad %", "Atrasos", "Faltas"], datos)
-    return exportar_service.enviar(db, wb, "personal.xlsx", f"{len(filas)} colaboradores. {subtitulo}")
+    return exportar_service.enviar_formato(db, wb, "personal.xlsx", f"{len(filas)} colaboradores. {subtitulo}", request.args.get("formato"))
