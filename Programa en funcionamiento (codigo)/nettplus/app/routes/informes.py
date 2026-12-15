@@ -37,7 +37,7 @@ def parte_diario():
 def exportar_parte():
     db = get_db()
     fecha, depto, departamentos, detalle, resumen, _ = _parte(db)
-    nombre_depto = next((d["nombre"] for d in departamentos if d["id_departamento"] == depto), "Todos")
+    nombre_depto = next((d["nombre"] for d in departamentos if d["id_departamento"] == depto), "Sin departamento asignado" if depto == -1 else "Todos")
     subtitulo = (f"Fecha: {formato_fecha(fecha)} · Departamento: {nombre_depto} · Asistieron {resumen['presentes']}, "
                  f"atrasos {resumen['atrasos']}, sin marcación {resumen['ausentes']}, justificados {resumen['justificados']}, "
                  f"por revisar {resumen['observados']}")
@@ -46,4 +46,4 @@ def exportar_parte():
     wb = exportar_service.libro("Parte diario", subtitulo,
                                 ["Código", "Colaborador", "Departamento", "Horario", "Entrada", "Salida", "Marcaciones",
                                  "Atraso (min)", "Novedad", "Estado"], datos)
-    return exportar_service.enviar(db, wb, f"parte_diario_{fecha}.xlsx", subtitulo)
+    return exportar_service.enviar_formato(db, wb, f"parte_diario_{fecha}.xlsx", subtitulo, request.args.get("formato"))

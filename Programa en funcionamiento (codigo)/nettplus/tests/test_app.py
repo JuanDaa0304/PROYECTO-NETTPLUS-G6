@@ -8,8 +8,9 @@ from app.services.periodo import periodo_de
 
 def subir(cliente, nombre):
     with open(os.path.join(EJEMPLOS, nombre), "rb") as f:
-        return cliente.post("/cargas/nueva", data={"archivo": (f, nombre)},
-                            content_type="multipart/form-data", follow_redirects=True)
+        r = cliente.post("/cargas/nueva", data={"archivo": (f, nombre)},
+                         content_type="multipart/form-data")
+        return cliente.post(r.headers["Location"] + "/confirmar", follow_redirects=True) if "/vista-previa/" in r.headers.get("Location", "") else cliente.get(r.headers["Location"], follow_redirects=True)
 
 
 def test_periodo_de_corte_21_al_20():
@@ -52,7 +53,7 @@ def test_formato_una_hoja_por_colaborador(cliente):
 def test_archivo_no_excel(cliente):
     ingresar(cliente)
     from io import BytesIO
-    html = cliente.post("/cargas/nueva", data={"archivo": (BytesIO(b"hola"), "datos.csv")},
+    html = cliente.post("/cargas/nueva", data={"archivo": (BytesIO(b"hola"), "datos.txt")},
                         content_type="multipart/form-data", follow_redirects=True).get_data(as_text=True)
     assert "Formato no compatible" in html
 
@@ -70,10 +71,10 @@ def test_carga_rechazada_queda_registrada(cliente):
     """RF-01-8 / RN-03: una carga con formato no válido también queda registrada como FALLIDA."""
     ingresar(cliente)
     from io import BytesIO
-    html = cliente.post("/cargas/nueva", data={"archivo": (BytesIO(b"hola"), "datos.csv")},
+    html = cliente.post("/cargas/nueva", data={"archivo": (BytesIO(b"hola"), "datos.txt")},
                         content_type="multipart/form-data", follow_redirects=True).get_data(as_text=True)
     assert "Fallida" in html and "Formato" in html
-    assert "datos.csv" in cliente.get("/cargas/").get_data(as_text=True)
+    assert "datos.txt" in cliente.get("/cargas/").get_data(as_text=True)
 
 
 def test_jefe_solo_ve_su_departamento(cliente):
@@ -96,8 +97,9 @@ def test_jefe_solo_ve_su_departamento(cliente):
 
 def subir_tipo(cliente, nombre, tipo):
     with open(os.path.join(EJEMPLOS, nombre), "rb") as f:
-        return cliente.post("/cargas/nueva", data={"archivo": (f, nombre), "tipo": tipo},
-                            content_type="multipart/form-data", follow_redirects=True)
+        r = cliente.post("/cargas/nueva", data={"archivo": (f, nombre), "tipo": tipo},
+                         content_type="multipart/form-data")
+        return cliente.post(r.headers["Location"] + "/confirmar", follow_redirects=True) if "/vista-previa/" in r.headers.get("Location", "") else cliente.get(r.headers["Location"], follow_redirects=True)
 
 
 def test_login_tiene_boton_para_ver_la_clave(cliente):

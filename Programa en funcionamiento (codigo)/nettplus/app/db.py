@@ -101,6 +101,28 @@ CREATE TABLE IF NOT EXISTS registros_asistencia (
     UNIQUE (id_colaborador, fecha, hora_marcacion)
 );
 
+CREATE TABLE IF NOT EXISTS correcciones_marcacion (
+    id_correccion INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_registro INTEGER REFERENCES registros_asistencia(id_registro),
+    id_colaborador TEXT NOT NULL REFERENCES colaboradores(id_colaborador),
+    accion TEXT NOT NULL CHECK(accion IN ('AGREGAR','MODIFICAR','ANULAR')),
+    fecha TEXT NOT NULL, hora_marcacion TEXT NOT NULL, tipo_marcacion TEXT NOT NULL,
+    anterior TEXT, motivo TEXT NOT NULL,
+    id_usuario INTEGER NOT NULL REFERENCES usuarios(id_usuario),
+    fecha_hora TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    objetivo INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_correccion_objetivo ON correcciones_marcacion(objetivo,id_correccion);
+CREATE VIEW IF NOT EXISTS marcaciones_vigentes AS
+SELECT r.*, 0 AS corregida FROM registros_asistencia r
+WHERE NOT EXISTS (SELECT 1 FROM correcciones_marcacion x WHERE x.objetivo=r.id_registro)
+UNION ALL
+SELECT COALESCE(x.objetivo,-x.id_correccion), x.id_colaborador,x.fecha,x.hora_marcacion,x.tipo_marcacion,
+       'Manual','Corrección',r.id_importacion,1
+FROM correcciones_marcacion x LEFT JOIN registros_asistencia r ON r.id_registro=x.id_registro
+WHERE x.accion!='ANULAR' AND NOT EXISTS (
+ SELECT 1 FROM correcciones_marcacion y WHERE y.objetivo=COALESCE(x.objetivo,-x.id_correccion) AND y.id_correccion>x.id_correccion);
+
 CREATE TABLE IF NOT EXISTS incidencias_importacion (
     id_incidencia   INTEGER PRIMARY KEY AUTOINCREMENT,
     id_importacion  INTEGER NOT NULL REFERENCES importaciones(id_importacion) ON DELETE CASCADE,
@@ -190,6 +212,7 @@ PERMISOS = [
     ("importar", "Cargar archivos", "Importación", "Subir reportes de marcaciones, horarios y solicitudes"),
     ("ver_cargas", "Ver registro de cargas", "Importación", "Consultar las cargas realizadas y sus incidencias"),
     ("ver_personal", "Ver personal", "Consultas", "Lista de colaboradores y su ficha con estadísticas"),
+    ("corregir_marcaciones", "Corregir marcaciones", "Consultas", "Agregar, modificar o anular marcaciones con motivo"),
     ("ver_marcaciones", "Ver marcaciones", "Consultas", "Historial de marcaciones"),
     ("ver_novedades", "Ver permisos y horas extras", "Consultas", "Solicitudes importadas de Z-BioTime"),
     ("ver_horarios", "Ver horarios y turnos", "Consultas", "Horarios vigentes por colaborador"),
@@ -210,7 +233,7 @@ PERMISOS = [
 PERMISOS_INICIALES = {
     1: ["importar", "ver_cargas", "ver_personal", "ver_marcaciones", "ver_novedades", "ver_horarios",
         "ver_parte_diario", "ver_indicadores", "exportar", "ver_alertas", "gestionar_notas",
-        "ver_todos_departamentos", "ver_auditoria"],
+        "ver_todos_departamentos", "ver_auditoria", "corregir_marcaciones"],
     2: ["ver_personal", "ver_marcaciones", "ver_novedades", "ver_horarios", "ver_parte_diario",
         "ver_indicadores", "exportar", "ver_alertas"],
     3: ["ver_novedades", "ver_nomina", "exportar", "ver_todos_departamentos"],

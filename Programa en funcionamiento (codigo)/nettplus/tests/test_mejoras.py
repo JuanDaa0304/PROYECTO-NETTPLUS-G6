@@ -8,8 +8,9 @@ from conftest import EJEMPLOS, ingresar
 
 def subir(cliente, nombre, tipo="MARCACIONES"):
     with open(os.path.join(EJEMPLOS, nombre), "rb") as f:
-        return cliente.post("/cargas/nueva", data={"archivo": (f, nombre), "tipo": tipo},
-                            content_type="multipart/form-data", follow_redirects=True)
+        r = cliente.post("/cargas/nueva", data={"archivo": (f, nombre), "tipo": tipo},
+                         content_type="multipart/form-data")
+        return cliente.post(r.headers["Location"] + "/confirmar", follow_redirects=True) if "/vista-previa/" in r.headers.get("Location", "") else cliente.get(r.headers["Location"], follow_redirects=True)
 
 
 def con_datos(cliente):

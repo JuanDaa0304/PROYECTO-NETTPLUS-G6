@@ -25,8 +25,8 @@ def departamentos(db):
 
 def listar(db, texto="", id_departamento=None):
     sql = ("SELECT c.*, d.nombre AS departamento, "
-           "  (SELECT COUNT(*) FROM registros_asistencia r WHERE r.id_colaborador = c.id_colaborador) AS marcaciones, "
-           "  (SELECT MAX(fecha) FROM registros_asistencia r WHERE r.id_colaborador = c.id_colaborador) AS ultima_fecha "
+           "  (SELECT COUNT(*) FROM marcaciones_vigentes r WHERE r.id_colaborador = c.id_colaborador) AS marcaciones, "
+           "  (SELECT MAX(fecha) FROM marcaciones_vigentes r WHERE r.id_colaborador = c.id_colaborador) AS ultima_fecha "
            "FROM colaboradores c LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento WHERE 1 = 1")
     params = []
     if texto:

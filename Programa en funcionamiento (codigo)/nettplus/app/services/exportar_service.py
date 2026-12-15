@@ -6,7 +6,7 @@ auditoría EXPORTACION (RF-05-6). El Jefe de área solo exporta su departamento 
 from datetime import datetime
 from io import BytesIO
 
-from flask import send_file, session
+from flask import current_app, flash, redirect, request, send_file, session, url_for
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -63,3 +63,21 @@ def enviar(db, wb, nombre_archivo, detalle):
 def texto_filtros(**filtros):
     partes = [f"{k}: {v}" for k, v in filtros.items() if v]
     return "Filtros: " + (" · ".join(partes) if partes else "ninguno")
+
+
+def enviar_formato(db, wb, nombre_archivo, detalle, formato=None):
+    if formato != 'pdf':
+        return enviar(db, wb, nombre_archivo, detalle)
+    from app.services.pdf_service import generar_pdf
+    try:
+        salida = generar_pdf(wb)
+    except Exception:
+        current_app.logger.exception('Error al generar PDF')
+        flash('No se pudo generar el PDF. El reporte y sus datos se conservaron.', 'error')
+        destino = {'informes.exportar_parte': 'informes.parte_diario', 'nomina.exportar': 'nomina.resumen', 'personal.exportar': 'personal.lista'}[request.endpoint]
+        filtros = request.args.to_dict(); filtros.pop('formato', None)
+        return redirect(url_for(destino, **filtros))
+    nombre = nombre_archivo.rsplit('.', 1)[0] + '.pdf'
+    auditoria_repo.registrar(db, session.get('id_usuario'), 'EXPORTACION_PDF', f'{nombre}: {detalle}')
+    db.commit()
+    return send_file(salida, as_attachment=True, download_name=nombre, mimetype='application/pdf')

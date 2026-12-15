@@ -47,10 +47,20 @@
     </div>
 </form>
 
+{% if puede('corregir_marcaciones') %}
+<details class="panel"><summary>Agregar marcación</summary>
+<form method="post" action="{{ url_for('marcaciones.corregir') }}" class="filtros">
+<input type="hidden" name="csrf" value="{{ session.csrf_correccion }}"><input type="hidden" name="accion" value="AGREGAR">
+<label>Código del colaborador <input name="id_colaborador" value="{{ colaborador.id_colaborador if colaborador else '' }}" required></label>
+<label>Fecha <input name="fecha" type="date" required></label><label>Hora <input name="hora" type="time" required></label>
+<label>Tipo <select name="tipo"><option>Entrada</option><option>Salida</option></select></label>
+<label>Motivo <input name="motivo" maxlength="500" required></label><button class="boton azul">Guardar</button>
+</form></details>
+{% endif %}
 {% if filas %}
 <div class="tabla-envoltura">
 <table>
-    <thead><tr><th>Fecha</th><th>Hora</th><th>Marcación</th><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Forma</th><th>Fuente</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Hora</th><th>Marcación</th><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Forma</th><th>Fuente</th>{% if puede("corregir_marcaciones") %}<th>Corrección</th>{% endif %}</tr></thead>
     <tbody>
     {% for r in filas %}
         <tr>
@@ -61,7 +71,15 @@
             <td>{{ r.nombres }}</td>
             <td>{{ r.departamento or '—' }}</td>
             <td>{{ r.forma_marcacion or '—' }}</td>
-            <td>{{ r.fuente or '—' }}</td>
+            <td>{{ r.fuente or '—' }}{% if r.corregida %} · Corregida{% endif %}</td>
+{% if puede('corregir_marcaciones') %}<td><details><summary>Corregir</summary>
+<form method="post" action="{{ url_for('marcaciones.corregir') }}">
+<input type="hidden" name="csrf" value="{{ session.csrf_correccion }}"><input type="hidden" name="id_registro" value="{{ r.id_registro }}"><input type="hidden" name="id_colaborador" value="{{ r.id_colaborador }}">
+<label>Acción <select name="accion"><option value="MODIFICAR">Modificar</option><option value="ANULAR">Anular</option></select></label>
+<label>Fecha <input type="date" name="fecha" value="{{ r.fecha }}" required></label><label>Hora <input type="time" name="hora" value="{{ r.hora_marcacion }}" required></label>
+<label>Tipo <select name="tipo"><option {{ 'selected' if r.tipo_marcacion == 'Entrada' }}>Entrada</option><option {{ 'selected' if r.tipo_marcacion == 'Salida' }}>Salida</option></select></label>
+<label>Motivo <input name="motivo" maxlength="500" required></label><button class="boton azul">Guardar</button>
+</form></details></td>{% endif %}
         </tr>
     {% endfor %}
     </tbody>

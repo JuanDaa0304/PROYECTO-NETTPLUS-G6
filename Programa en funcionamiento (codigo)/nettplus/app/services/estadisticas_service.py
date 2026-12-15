@@ -54,13 +54,13 @@ def _a_date(x):
 
 
 def dias_con_datos(db, desde, hasta):
-    return {f[0] for f in db.execute("SELECT DISTINCT fecha FROM registros_asistencia WHERE fecha BETWEEN ? AND ?",
+    return {f[0] for f in db.execute("SELECT DISTINCT fecha FROM marcaciones_vigentes WHERE fecha BETWEEN ? AND ?",
                                      (_iso(desde), _iso(hasta)))}
 
 
 def periodo_referencia(db):
     """Periodo de corte de la última fecha con marcaciones (o el actual si aún no hay datos)."""
-    ultima = db.execute("SELECT MAX(fecha) FROM registros_asistencia").fetchone()[0]
+    ultima = db.execute("SELECT MAX(fecha) FROM marcaciones_vigentes").fetchone()[0]
     return periodo_de(date.fromisoformat(ultima) if ultima else date.today())
 
 
@@ -110,7 +110,7 @@ def evaluar(db, desde, hasta, id_departamento=None, id_colaborador=None):
             " MIN(CASE WHEN tipo_marcacion = 'Entrada' THEN hora_marcacion END) AS entrada, "
             " MAX(CASE WHEN tipo_marcacion = 'Salida' THEN hora_marcacion END) AS salida, "
             " COUNT(*) AS total, GROUP_CONCAT(tipo_marcacion, '|') AS tipos "
-            f"FROM registros_asistencia WHERE fecha BETWEEN ? AND ? AND id_colaborador IN ({marcas_ids}) "
+            f"FROM marcaciones_vigentes WHERE fecha BETWEEN ? AND ? AND id_colaborador IN ({marcas_ids}) "
             "GROUP BY id_colaborador, fecha", [desde.isoformat(), hasta.isoformat()] + ids):
         marcas[(f["id_colaborador"], f["fecha"])] = f
 
