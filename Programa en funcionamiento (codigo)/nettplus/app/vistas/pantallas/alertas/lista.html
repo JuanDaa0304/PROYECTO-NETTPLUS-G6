@@ -1,0 +1,51 @@
+{#-
+  VISTA · Alertas
+  La controla: alertas_controlador.py -> lista()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% from "comunes/componentes.html" import avatar %}
+{% block titulo %}Alertas{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Alertas</h1>
+        <p>Se calculan solas con los datos del corte <strong>{{ datos.periodo }}</strong> y los límites de «Parámetros y feriados»:
+           {{ param.alerta_faltas }} faltas, {{ param.alerta_atrasos }} atrasos, {{ param.alerta_incompletas }} días incompletos,
+           más de {{ param.alerta_horas_extras }} horas extras y solicitudes pendientes por más de {{ param.alerta_dias_pendiente }} días.</p>
+    </div>
+    {% if datos.nuevas %}
+    <div class="acciones">
+        <form method="POST" action="{{ url_for('alertas.marcar_vistas') }}"><button class="boton secundario" type="submit">{{ icono('check') }} Marcar todas como vistas</button></form>
+    </div>
+    {% endif %}
+</div>
+
+<nav class="pestanas pestanas-chip" aria-label="Tipo de alerta">
+    {% set tipos = [('', 'Todas', datos.alertas|length), ('faltas', 'Faltas', conteo.get('faltas', 0)), ('atrasos', 'Atrasos', conteo.get('atrasos', 0)), ('incompletas', 'Incompletas', conteo.get('incompletas', 0)), ('horas_extras', 'Horas extras', conteo.get('horas_extras', 0)), ('pendiente', 'Pendientes', conteo.get('pendiente', 0)), ('carga', 'Cargas', conteo.get('carga', 0))] %}
+    {% for clave, texto, n in tipos if n or clave == '' %}
+    <a href="{{ url_for('alertas.lista', tipo=clave) if clave else url_for('alertas.lista') }}" class="{{ 'activa' if tipo == clave }}">{{ texto }} <span class="contador">{{ n }}</span></a>
+    {% endfor %}
+</nav>
+
+{% if alertas %}
+<ul class="tarjetas-alerta">
+{% for a in alertas %}
+    <li class="tarjeta-alerta nivel-{{ a.nivel }} {{ 'vista' if a.vista }} revelar" style="--i: {{ loop.index0 }}">
+        <span class="alerta-icono">{{ icono('alerta' if a.nivel == 'alta' else ('reloj' if a.tipo == 'atrasos' else ('tendencia' if a.tipo == 'horas_extras' else 'nota'))) }}</span>
+        <div class="alerta-cuerpo">
+            <div class="alerta-titulo">{% if a.nombres %}{{ avatar(a.nombres) }}<strong>{{ a.nombres }}</strong>{% if a.departamento %}<small>{{ a.departamento }}</small>{% endif %}{% endif %}
+                <span class="estado {{ niveles[a.nivel][1] }}">{{ niveles[a.nivel][0] }}</span>{% if not a.vista %}<span class="nueva">Nueva</span>{% endif %}</div>
+            <p><strong>{{ a.titulo }}.</strong> {{ a.detalle }}</p>
+        </div>
+        <div class="alerta-acciones">
+            <a class="boton secundario pequeno" href="{{ enlace(a) }}">Revisar</a>
+            {% if not a.vista %}<form method="POST" action="{{ url_for('alertas.marcar_vistas') }}"><input type="hidden" name="clave" value="{{ a.clave }}"><button class="enlace-boton" type="submit">Marcar vista</button></form>{% endif %}
+        </div>
+    </li>
+{% endfor %}
+</ul>
+{% else %}
+<section class="panel vacio-grande"><div class="ilustracion-vacia ok">{{ icono('check') }}</div><h2>No hay alertas{{ ' de este tipo' if tipo }}</h2><p>Nadie supera los límites configurados en este corte.</p></section>
+{% endif %}
+{% endblock %}

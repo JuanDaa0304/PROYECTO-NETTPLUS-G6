@@ -1,0 +1,57 @@
+{#-
+  VISTA · Horarios y turnos
+  La controla: novedades_controlador.py -> horarios()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% block titulo %}Horarios y turnos{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Horarios y turnos</h1>
+        <p>Horario fijo, rotativo o temporal de cada colaborador con su vigencia. El parte diario usa el horario vigente para medir el atraso.</p>
+    </div>
+</div>
+
+<form class="panel filtros" method="GET">
+    <div>
+        <label for="departamento">Departamento</label>
+        <select id="departamento" name="departamento">
+            {% if not solo_su_area %}<option value="">Todos</option>{% endif %}
+            {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="q">Colaborador</label>
+        <input id="q" name="q" value="{{ q }}" placeholder="Código o nombre">
+    </div>
+    <div class="botones">
+        <button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button>
+        <a class="boton secundario" href="{{ url_for('novedades.horarios') }}">Limpiar</a>
+    </div>
+</form>
+
+{% if filas %}
+<div class="tabla-envoltura">
+<table>
+    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Vigente desde</th><th>Hasta</th></tr></thead>
+    <tbody>
+    {% for h in filas %}
+        <tr>
+            <td class="codigo">{{ h.id_colaborador }}</td>
+            <td>{{ h.nombres }}</td>
+            <td>{{ h.departamento or '—' }}</td>
+            <td><span class="estado {{ {'FIJO':'bien','ROTATIVO':'info','TEMPORAL':'alerta'}.get(h.tipo_horario, 'info') }}">{{ h.tipo_horario|capitalize }}</span></td>
+            <td>{{ h.hora_inicio }}</td>
+            <td>{{ h.hora_fin }}</td>
+            <td>{{ h.fecha_inicio_vigencia|fecha }}</td>
+            <td>{{ h.fecha_fin_vigencia|fecha if h.fecha_fin_vigencia else 'Sin fecha de fin' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="tabla-envoltura"><div class="vacio"><strong>Todavía no hay horarios cargados</strong>Mientras tanto se usa la hora general {{ param.hora_entrada_defecto }}. Carga el reporte de horarios desde «Carga de archivos».</div></div>
+{% endif %}
+{% endblock %}

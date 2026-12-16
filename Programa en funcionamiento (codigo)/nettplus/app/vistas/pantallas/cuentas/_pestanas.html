@@ -1,0 +1,9 @@
+{#-
+  VISTA · Pestañas Usuarios / Roles
+  La controla: cuentas_controlador.py
+-#}
+{% from "comunes/iconos.html" import icono %}
+<nav class="pestanas" aria-label="Cuentas y roles">
+    {% if puede('administrar_usuarios') %}<a href="{{ url_for('cuentas.usuarios') }}" class="{{ 'activa' if pestana == 'usuarios' }}">{{ icono('cuentas') }} Usuarios</a>{% endif %}
+    <a href="{{ url_for('cuentas.roles') }}" class="{{ 'activa' if pestana == 'roles' }}">{{ icono('escudo') }} Roles y permisos</a>
+</nav>

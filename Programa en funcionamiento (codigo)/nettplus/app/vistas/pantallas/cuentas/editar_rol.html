@@ -1,0 +1,52 @@
+{#-
+  VISTA · Crear o editar un rol
+  La controla: cuentas_controlador.py -> editar_rol()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% block titulo %}{{ 'Editar rol' if rol else 'Nuevo rol' }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div><h1>{{ 'Permisos de ' ~ rol.nombre if rol else 'Nuevo rol' }}</h1><p>Marca lo que puede hacer este rol. La barra lateral de sus usuarios se arma con estos permisos.</p></div>
+    <div class="acciones"><a class="boton secundario" href="{{ url_for('cuentas.roles') }}">Volver</a></div>
+</div>
+{% include "pantallas/cuentas/_pestanas.html" %}
+
+<form method="POST" class="formulario-rol">
+    <section class="panel">
+        <div class="rejilla-campos">
+            <div class="campo"><label for="nombre">Nombre del rol</label><input id="nombre" name="nombre" required value="{{ rol.nombre if rol else '' }}"></div>
+            <div class="campo"><label for="descripcion">Descripción</label><input id="descripcion" name="descripcion" value="{{ rol.descripcion if rol and rol.descripcion else '' }}"></div>
+            <div class="campo campo-color"><label for="color">Color en la barra lateral</label><input id="color" name="color" type="color" value="{{ rol.color if rol else '#73B542' }}"></div>
+        </div>
+        {% if rol and rol.es_sistema %}<p class="mensaje aviso">Es el rol de sistema: siempre conserva la administración de usuarios, roles y parámetros para que nadie quede fuera.</p>{% endif %}
+    </section>
+
+    {% set ns = namespace(modulo='') %}
+    <section class="panel">
+        <div class="panel-cabeza"><div><h2>Permisos</h2><p class="nota"><span id="contador-permisos">{{ actuales|length }}</span> elegidos</p></div>
+            <div class="botones"><button type="button" class="boton secundario pequeno" data-marcar="todos">Marcar todos</button><button type="button" class="boton secundario pequeno" data-marcar="ninguno">Quitar todos</button></div></div>
+        <div class="permisos-rejilla">
+        {% for p in permisos %}
+            {% if p.modulo != ns.modulo %}{% if not loop.first %}</div>{% endif %}{% set ns.modulo = p.modulo %}<div class="permisos-grupo"><h3>{{ p.modulo }}</h3>{% endif %}
+            {% set fijo = rol and rol.es_sistema and p.codigo in ['administrar_usuarios', 'administrar_roles', 'administrar_parametros'] %}
+            <label class="permiso {{ 'fijo' if fijo }}">
+                <input type="checkbox" name="permisos" value="{{ p.codigo }}" {{ 'checked' if p.codigo in actuales or fijo }} {{ 'disabled' if fijo }}>
+                <span class="interruptor-pista"></span>
+                <span><strong>{{ p.nombre }}</strong><small>{{ p.descripcion }}</small></span>
+            </label>
+            {% if loop.last %}</div>{% endif %}
+        {% endfor %}
+        </div>
+    </section>
+    <div class="botones barra-guardar">
+        <button class="boton" type="submit">{{ icono('check') }} Guardar permisos</button>
+        <a class="boton secundario" href="{{ url_for('cuentas.roles') }}">Cancelar</a>
+    </div>
+</form>
+{% if rol and not rol.es_sistema %}
+<form method="POST" action="{{ url_for('cuentas.eliminar_rol', id_rol=rol.id_rol) }}" class="zona-peligro" data-confirmar="¿Eliminar el rol {{ rol.nombre }}? Solo se puede si no tiene usuarios.">
+    <button class="enlace-boton peligro" type="submit">{{ icono('basura') }} Eliminar este rol</button>
+</form>
+{% endif %}
+{% endblock %}

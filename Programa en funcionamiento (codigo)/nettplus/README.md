@@ -1,13 +1,14 @@
 # NettPlus · Sistema de gestión y análisis de asistencia
 
 Aplicación web para NetPlus que importa los reportes de marcaciones de **Z-BioTime**, valida los datos,
-guarda el historial de asistencia y genera el parte diario. Proyecto del Grupo 6, Sprint 2.
+guarda el historial de asistencia y genera el parte diario. Proyecto del Grupo 6, Sprint 4
+(ver [SPRINT_4.md](docs/SPRINT_4.md) para el detalle de este sprint).
 
 ## Cómo ejecutarlo
 
 ```bash
-# 1. Crear y activar un entorno virtual (una sola vez)
-python -m venv .venv
+# 1. Crear y activar un entorno virtual (una sola vez; si «python» no se reconoce, usar «py»)
+py -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # Linux / Mac
 
@@ -18,7 +19,7 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Abrir **http://127.0.0.1:5000**. La base de datos se crea sola en `data/nettplus.db`.
+Abrir **http://127.0.0.1:5000**. La base de datos se crea sola en `datos/nettplus.db`.
 
 **Primera vez con una base nueva:** el sistema crea la cuenta `administrador` / `Nettplus2026` (rol Administrador
 del sistema) y pide cambiar la contraseña en el primer ingreso. El usuario y la clave inicial se pueden cambiar con las
@@ -39,76 +40,123 @@ Pruebas unitarias: `python -m pytest`
 
 ## Arquitectura
 
-**Aplicación web monolítica con arquitectura en capas, siguiendo el patrón MVC** (Modelo-Vista-Controlador),
-construida con Flask.
+**MVC (Modelo-Vista-Controlador) con una capa de servicios**, construida con Flask.
 
-```
- Navegador (HTML + CSS + JS)
-        │  petición HTTP
-        ▼
- ┌─────────────────────────────┐
- │ Vista        templates/     │  Plantillas Jinja2: lo que ve el usuario
- ├─────────────────────────────┤
- │ Controlador  routes/        │  Blueprints de Flask: reciben la petición, revisan el permiso
- ├─────────────────────────────┤
- │ Servicios    services/      │  Reglas de negocio: validar Excel, atrasos, corte 21–20
- ├─────────────────────────────┤
- │ Repositorios repositories/  │  Consultas SQL (acceso a datos)
- ├─────────────────────────────┤
- │ Base de datos  SQLite       │  data/nettplus.db
- └─────────────────────────────┘
-```
+| Capa | Carpeta | Qué hace | Lenguaje |
+| --- | --- | --- | --- |
+| **V**ista | `app/vistas/` | Lo que ve el usuario: las pantallas | HTML (Jinja2) |
+| Recursos de la vista | `app/recursos/` | Estilos, comportamiento e imágenes de las pantallas | CSS, JavaScript, PNG |
+| **C**ontrolador | `app/controladores/` | Recibe el clic, revisa el permiso y decide qué pantalla mostrar | Python (Flask) |
+| Servicio | `app/servicios/` | Cálculos y reglas de negocio (atrasos, importación, PDF, correcciones) | Python |
+| **M**odelo | `app/modelos/` | Todo el SQL: leer y guardar en la base de datos | Python + SQL (SQLite) |
 
-Cada capa solo habla con la de abajo. Por ejemplo, la carga de un Excel sigue este camino:
-`routes/importacion.py` → `services/importacion_service.py` → `repositories/*` → SQLite.
+Recorrido de un clic: **vista → controlador → servicio → modelo → base de datos**, y de vuelta a la vista.
+
+Reglas para mantener el orden:
+
+- Solo `modelos/` tiene SQL. Los servicios y controladores piden los datos a un modelo.
+- Los controladores no calculan: llaman a un servicio y mandan el resultado a una vista.
+- Cada pantalla tiene su carpeta en `vistas/pantallas/` con el mismo nombre que su controlador
+  (`marcaciones_controlador.py` → `vistas/pantallas/marcaciones/`).
+- Lo que comparten varias pantallas (marco, íconos, mensajes, errores) está en `vistas/comunes/`.
+
+**Para saber qué código hay detrás de cada pantalla y cada botón, ver [MAPA_DE_PANTALLAS.md](docs/MAPA_DE_PANTALLAS.md).**
 
 ## Estructura de carpetas
 
 ```
 nettplus/
-├── run.py                      Punto de entrada
-├── requirements.txt            Dependencias
-├── app/
-│   ├── __init__.py             Fábrica de la aplicación (create_app)
-│   ├── config.py               Configuración técnica (BD, límites, administrador inicial)
-│   ├── db.py                   Conexión y esquema de la base de datos
-│   ├── seguridad.py            Sesión, inactividad, permisos (desde la BD) y menú por rol
-│   ├── demo.py                 Usuarios y archivos de demostración (python cargar_demo.py)
-│   ├── routes/                 Controladores (un Blueprint por módulo)
-│   │   ├── auth.py             M5 Iniciar / cerrar sesión
-│   │   ├── panel.py            Inicio
-│   │   ├── importacion.py      M1 Carga (marcaciones, horarios, solicitudes) y registro de cargas
-│   │   ├── personal.py         M2 Colaboradores (+ exportar)
-│   │   ├── marcaciones.py      M2 Historial de asistencia (+ exportar)
-│   │   ├── novedades.py        Permisos y horas extras · Horarios y turnos (Sprint 3)
-│   │   ├── informes.py         M4 Parte diario (+ exportar)
-│   │   ├── indicadores.py      Mapa de calor, ranking, tendencia, comparación de periodos
-│   │   ├── nomina.py           Resumen de nómina del corte (+ exportar)
-│   │   ├── alertas.py          Alertas (pantalla y campanita)
-│   │   ├── cuentas.py          Cuentas, roles y permisos (RF-05-4)
-│   │   ├── parametros.py       Parámetros de negocio y feriados
-│   │   ├── auditoria.py        Trazabilidad (+ exportar)
-│   │   ├── perfil.py           Cambiar contraseña, últimos accesos
-│   │   ├── buscar.py           Búsqueda rápida Ctrl + K
-│   │   ├── ayuda.py            Preguntas frecuentes y recorrido guiado
-│   │   └── sistema.py          Cierre de periodo (Sprint 5)
-│   ├── services/               Lógica de negocio
-│   │   ├── importacion_service.py
-│   │   ├── horario_service.py  RF-01-10 (Sprint 3)
-│   │   ├── novedad_service.py  RF-01-9 (Sprint 3)
-│   │   ├── exportar_service.py RF-04-6 Excel (Sprint 3)
-│   │   ├── asistencia_service.py
-│   │   ├── estadisticas_service.py  Atrasos, faltas, justificados, horas por colaborador y día
-│   │   ├── alertas_service.py  Reglas de alertas con umbrales configurables
-│   │   ├── parametros.py       Lectura de la tabla parametros y feriados
-│   │   └── periodo.py          Periodo de corte (día de inicio configurable)
-│   ├── repositories/           Acceso a datos (SQL)
-│   ├── templates/              Vistas HTML (Jinja2), una carpeta por módulo
-│   └── static/                 CSS (nettplus.css, animaciones.css), JS (nettplus.js, graficos.js) e imágenes
-├── data/
-│   ├── nettplus.db             Base de datos (se crea al ejecutar)
-│   └── ejemplos/               Excel de prueba con el formato de Z-BioTime
-└── tests/                      Pruebas unitarias (pytest)
+│   run.py                         Arranca el sistema  (python run.py)
+│   cargar_demo.py                 Carga usuarios y archivos de prueba
+│   requirements.txt               Librerías que hay que instalar
+│   README.md                      Este archivo
+│
+├── docs/                          DOCUMENTACIÓN
+│       MAPA_DE_PANTALLAS.md       Qué código hay detrás de cada pantalla y botón
+│       SPRINT_4.md                Qué se hizo en el Sprint 4, diseño y pruebas
+│       CHANGELOG.md               Historial de cambios
+│
+├── app/                           LA APLICACIÓN
+│   │   __init__.py                Arma la aplicación y conecta las piezas
+│   │   configuracion.py           Rutas de la base de datos y ajustes técnicos
+│   │   seguridad.py               Sesión, permisos, menú y protección CSRF
+│   │
+│   ├── vistas/                    V · PANTALLAS (HTML)
+│   │   │   base.html              Marco común: menú lateral y barra superior
+│   │   ├── comunes/               Piezas que usan varias pantallas
+│   │   │   │   componentes.html, iconos.html, mensajes.html
+│   │   │   └── errores/           Páginas de error (404, 413, próximamente)
+│   │   └── pantallas/             Una carpeta por módulo
+│   │           alertas/  auditoria/  auth/  ayuda/  cuentas/  importacion/
+│   │           indicadores/  informes/  marcaciones/  nomina/  novedades/
+│   │           panel/  parametros/  perfil/  personal/
+│   │
+│   ├── recursos/                  ARCHIVOS QUE USAN LAS PANTALLAS
+│   │       estilos/               CSS (nettplus.css, animaciones.css)
+│   │       scripts/               JavaScript (nettplus.js, graficos.js)
+│   │       imagenes/              Logos de Nettplus
+│   │
+│   ├── controladores/             C · RECIBEN EL CLIC (Python)
+│   │       alertas_controlador.py        Alertas y campanita
+│   │       auditoria_controlador.py      Trazabilidad: quién hizo qué y cuándo
+│   │       auth_controlador.py           Iniciar y cerrar sesión
+│   │       ayuda_controlador.py          Ayuda
+│   │       buscar_controlador.py         Búsqueda rápida
+│   │       cuentas_controlador.py        Cuentas, roles y permisos
+│   │       filtros_comunes.py            Filtros compartidos
+│   │       importacion_controlador.py    Carga de archivos Excel o CSV
+│   │       indicadores_controlador.py    Tablero de indicadores
+│   │       informes_controlador.py       Parte diario (Excel y PDF)
+│   │       marcaciones_controlador.py    Historial y corrección de marcaciones
+│   │       nomina_controlador.py         Resumen de nómina (Excel y PDF)
+│   │       novedades_controlador.py      Permisos y horas extras · Horarios y turnos
+│   │       panel_controlador.py          Pantalla de Inicio
+│   │       parametros_controlador.py     Parámetros de negocio y feriados
+│   │       perfil_controlador.py         Mi perfil
+│   │       personal_controlador.py       Colaboradores y su ficha (Excel y PDF)
+│   │       sistema_controlador.py        Opciones de próximos sprints
+│   │
+│   ├── servicios/                 REGLAS Y CÁLCULOS (Python, sin SQL)
+│   │       alertas_servicio.py           Reglas de las alertas
+│   │       asistencia_servicio.py        Parte diario y cálculo del atraso
+│   │       correccion_servicio.py        Corregir marcaciones (Sprint 4)
+│   │       cuentas_servicio.py           Reglas de las contraseñas
+│   │       datos_demo_servicio.py        Usuarios y archivos de prueba
+│   │       estadisticas_servicio.py      Estadísticas de asistencia
+│   │       exportar_servicio.py          Exportar a Excel o PDF
+│   │       horarios_servicio.py          Importar horarios y turnos
+│   │       importacion_servicio.py       Importar marcaciones
+│   │       lector_archivos_servicio.py   Leer Excel o CSV (Sprint 4)
+│   │       novedades_servicio.py         Importar permisos, vacaciones y horas extras
+│   │       parametros_servicio.py        Lee los parámetros de negocio
+│   │       pdf_servicio.py               Arma los reportes en PDF (Sprint 4)
+│   │       periodo_servicio.py           Periodo de corte 21–20
+│   │
+│   └── modelos/                   M · BASE DE DATOS (SQL)
+│           base_datos.py                 Conexión, tablas, vista de marcaciones vigentes y datos iniciales
+│           alerta_modelo.py              Alertas que cada usuario ya vio
+│           asistencia_modelo.py          Marcaciones
+│           auditoria_modelo.py           Trazabilidad
+│           colaborador_modelo.py         Colaboradores y departamentos
+│           correccion_modelo.py          Correcciones de marcación (Sprint 4)
+│           feriado_modelo.py             Feriados
+│           horario_modelo.py             Horarios y turnos
+│           importacion_modelo.py         Cargas de archivos y sus incidencias
+│           nota_modelo.py                Notas internas de la ficha
+│           novedad_modelo.py             Permisos, ausencias, vacaciones y horas extras
+│           parametro_modelo.py           Parámetros de negocio
+│           usuario_modelo.py             Usuarios, roles y permisos
+│
+├── datos/                         DATOS
+│   │   nettplus.db                La base de datos (se crea sola; no se sube a GitHub)
+│   ├── ejemplos/                  Archivos de Z-BioTime para probar (Excel y CSV)
+│   └── generadores/               Scripts que crean los archivos de ejemplo
+│
+└── pruebas/                       PRUEBAS AUTOMÁTICAS  (python -m pytest)
+        conftest.py                Prepara una base temporal para cada prueba
+        test_app.py                Pruebas del Sprint 2 y 3
+        test_mejoras.py            Pruebas de las mejoras del 03/12
+        test_sprint4.py            Pruebas del Sprint 4
 ```
 
 ## Tecnologías
@@ -116,7 +164,8 @@ nettplus/
 | Capa | Tecnología | Para qué |
 | --- | --- | --- |
 | Backend | Python 3 + **Flask 3** | Servidor web, rutas, sesiones, Blueprints |
-| Lectura de Excel | **pandas** + **openpyxl** (xlrd para .xls) | Leer el reporte de Z-BioTime |
+| Lectura de Excel y CSV | **pandas** + **openpyxl** (xlrd para .xls) + módulo `csv` | Leer el reporte de Z-BioTime |
+| Reportes PDF | **ReportLab** | Generar los PDF de Parte diario, Nómina y Personal (Sprint 4) |
 | Base de datos | **SQLite** | Base relacional en un archivo, sin instalar un servidor |
 | Seguridad | **Werkzeug** (incluido en Flask) | Contraseñas con hash; sesión con cierre a los 15 min |
 | Frontend | **HTML5 + Jinja2**, **CSS3** propio, **JavaScript** simple | Interfaz sin frameworks pesados |
@@ -129,6 +178,10 @@ Las tablas siguen el diagrama de clases de Enterprise Architect: `usuarios`, `ro
 `departamentos`, `importaciones`, `registros_asistencia` (una fila por marcación), `incidencias_importacion`
 y `eventos_auditoria`. En el Sprint 3 se agregan `horarios` (clase Horario) y `novedades` (clase Novedad); las bases
 anteriores las crean solas al iniciar.
+
+En el Sprint 4 se agregan la tabla `correcciones_marcacion` (solo inserción: cada corrección es una fila nueva) y la
+vista `marcaciones_vigentes`, que une las marcaciones importadas con la última versión de cada corrección y deja fuera
+las anuladas. Todas las consultas leen la vista; `registros_asistencia` nunca se modifica.
 
 > La versión anterior guardaba cada Excel completo como texto JSON en una sola tabla, por eso
 > `netplus.db` llegó a pesar 673 MB. Esa base ya no se usa y se puede borrar.
@@ -162,19 +215,29 @@ Correcciones del cierre del Sprint 2 (30/11/2026):
 
 **Supuesto por confirmar con NetPlus:** todavía no tenemos un ejemplo real de los reportes de horarios y de solicitudes de
 Z-BioTime. Los nombres de columnas salen de la reunión con NetPlus y están en el diccionario `COLUMNAS` de
-`app/services/horario_service.py` y `app/services/novedad_service.py`; cuando llegue el archivo real basta con ajustarlos.
-Los archivos de prueba se generan con `python data/ejemplos/generar_horarios_solicitudes.py`:
+`app/servicios/horarios_servicio.py` y `app/servicios/novedades_servicio.py`; cuando llegue el archivo real basta con ajustarlos.
+Los archivos de prueba se generan con `python datos/generadores/generar_horarios_solicitudes.py`:
 `horarios_demo.xlsx`, `solicitudes_demo.xlsx` y `solicitudes_demo_actualizacion.xlsx` (la solicitud pendiente ya aprobada).
 
 Demostración sugerida: cargar `marcaciones_demo_hoja_unica.xlsx`, luego `horarios_demo.xlsx` y `solicitudes_demo.xlsx`;
 abrir el parte diario del 21/10/2026 (vacaciones justificadas) y del 27/10/2026 (ausencia pendiente); cargar
 `solicitudes_demo_actualizacion.xlsx` y volver al 27/10/2026 (ahora aprobada); exportar a Excel.
 
+## Requisitos implementados en el Sprint 4
+
+Objetivo del sprint en Jira: *Reportes en PDF, adaptar la importación al archivo real de NetPlus y corrección de
+marcaciones*. Detalle, diseño y pruebas en [SPRINT_4.md](docs/SPRINT_4.md).
+
+| Historia | Requisito | Qué hace el programa |
+| --- | --- | --- |
+| SCRUM-40 Exportar reportes a PDF | RF-04-7 | Botón «Exportar a PDF» en Parte diario, Resumen de nómina y Personal. El PDF lleva logo, título, filtros, fecha y usuario, y «Página X de Y». Usa la misma consulta que la pantalla (respeta el área del Jefe) y deja el evento `EXPORTACION_PDF`. |
+| SCRUM-41 Adaptar la importación al archivo real de NetPlus | RF-01-1, RF-01-9, RF-01-10 | Los tres reportes se aceptan en Excel o CSV (UTF-8 o Windows-1252; coma, punto y coma o tabulador). Se reconocen nombres de columna alternativos de Z-BioTime y el tipo de marcación se valida (Entrada / Salida, Check In / Check Out). El atraso se mide con el horario de cada persona o, si no tiene, con la hora general. Pruebas con la copia anonimizada del reporte real. |
+| SCRUM-42 Registrar corrección de marcación | RF-05-5 | En Marcaciones (y desde la ficha) se agrega, modifica o anula una marcación con motivo obligatorio. La original se conserva; la corregida se ve con la etiqueta «Corregida» y en «Correcciones registradas». Permiso propio «Corregir marcaciones», protección CSRF y evento `CORRECCION_MARCACION` con el antes y el después. |
+
 Plan de los próximos sprints (menú con su etiqueta):
 
-- Sprint 4: Indicadores (SCRUM-17, 18, 19; headcount RF-03-1; horas extras RF-03-4).
-- Sprint 5: Cierre de periodo (SCRUM-21, 22; PDF RF-04-7), Cuentas y roles (RF-05-4, incluye asignar el departamento a cada jefe) y Trazabilidad (RF-05-7).
-- Sprint 6: corrección de marcaciones (RF-05-5) y marcar novedad como revisada (RF-04-4).
+- Sprint 5: Cierre de periodo (SCRUM-21, 22), Cuentas y roles (RF-05-4) y Trazabilidad (RF-05-7).
+- Sprint 6: marcar novedad como revisada (RF-04-4).
 
 
 ## Mejoras del 03/12/2026
@@ -188,8 +251,8 @@ Plan de los próximos sprints (menú con su etiqueta):
 | «Solo su departamento» atado al rol Jefe | Permiso `ver_todos_departamentos`: quien no lo tiene ve solo el departamento asignado a su cuenta |
 | Usuarios de prueba y el departamento 7 del jefe creados al arrancar | Solo se crea el administrador inicial; los de prueba con `python cargar_demo.py`. El departamento se asigna en Cuentas y roles |
 | Contraseñas de prueba visibles en la pantalla de ingreso | Se quitaron |
-| Hora 08:00, tolerancia 5 min, corte 21–20, inactividad 15 min en `config.py` / `periodo.py` | Tabla `parametros`, editable en **Parámetros y feriados** |
-| Catálogos de tipos y estados de novedades repetidos en dos archivos | Una sola definición en `novedad_service.py` |
+| Hora 08:00, tolerancia 5 min, corte 21–20, inactividad 15 min dentro del código | Tabla `parametros`, editable en **Parámetros y feriados** |
+| Catálogos de tipos y estados de novedades repetidos en dos archivos | Una sola definición en `novedades_servicio.py` |
 
 La prueba `test_no_hay_roles_quemados_en_el_codigo` revisa que no vuelvan a aparecer.
 
@@ -200,7 +263,7 @@ La prueba `test_no_hay_roles_quemados_en_el_codigo` revisa que no vuelvan a apar
   Rol nuevo **Administrador del sistema**, que nunca pierde la administración.
 - **Barra lateral propia de cada rol:** se arma con sus permisos, muestra el rol con su color y «Solo mi área» si aplica.
   Se puede contraer a solo íconos.
-- **Estadísticas automáticas por colaborador** (`estadisticas_service.py`): para cada persona y día laborable con datos
+- **Estadísticas automáticas por colaborador** (`estadisticas_servicio.py`): para cada persona y día laborable con datos
   calcula a tiempo / atraso (horario vigente + tolerancia) / falta / justificado / marcación incompleta, horas
   trabajadas y horas extras aprobadas. Los feriados y los días no laborables no cuentan como falta.
 - **Personal** con asistencia, puntualidad, atrasos y faltas de cada persona, y orden por esos valores.
@@ -228,7 +291,7 @@ pantalla de bienvenida, modo oscuro, transiciones entre páginas, aparición al 
 avisos tipo toast, esqueletos de carga y página 404 ilustrada. Todo respeta la opción «reducir movimiento» del sistema
 operativo. Los gráficos son SVG propios (`graficos.js`), sin librerías externas.
 
-Pruebas: 37 (`python -m pytest`), entre ellas `tests/test_mejoras.py` con 20 pruebas nuevas.
+Pruebas: 37 (`python -m pytest`), entre ellas `pruebas/test_mejoras.py` con 20 pruebas nuevas.
 
 **Pendiente:** el archivo real de NetPlus. Con él se confirman los nombres de columnas; el cálculo automático por
 empleado ya funciona con el formato actual.
