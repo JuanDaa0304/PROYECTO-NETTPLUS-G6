@@ -1,0 +1,55 @@
+{#-
+  VISTA · Piezas reutilizables: tarjeta de indicador, avatar y filtro de periodo
+  La controla: las usan varias vistas
+-#}
+{% from "partials/iconos.html" import icono %}
+
+{# Tarjeta de indicador con número animado, flecha contra el corte anterior y mini gráfico #}
+{% macro kpi(titulo, valor, sufijo, delta, mas_es_mejor, nombre_icono, serie, enlace, pie) -%}
+{% set etiqueta = 'a' if enlace else 'div' %}
+<{{ etiqueta }} class="kpi" {% if enlace %}href="{{ enlace }}"{% endif %}>
+    <div class="kpi-cabeza"><span class="kpi-icono">{{ icono(nombre_icono) }}</span><span class="kpi-titulo">{{ titulo }}</span></div>
+    <strong class="kpi-valor"><span data-contar="{{ valor if valor is not none else '' }}">{{ valor if valor is not none else '—' }}</span>{% if valor is not none and sufijo %}<small>{{ sufijo }}</small>{% endif %}</strong>
+    <div class="kpi-pie">
+        {% if delta is not none %}
+            {% set mejor = (delta > 0 and mas_es_mejor) or (delta < 0 and mas_es_mejor == false) %}
+            {% set peor = (delta < 0 and mas_es_mejor) or (delta > 0 and mas_es_mejor == false) %}
+            <span class="delta {{ 'mejor' if mejor else ('peor' if peor else 'igual') }}" title="Diferencia con el corte anterior">
+                {% if delta > 0 %}{{ icono('subir') }}{% elif delta < 0 %}{{ icono('bajar') }}{% endif %}{{ delta|signo }}{{ ' pts' if sufijo == '%' else '' }}
+            </span>
+        {% endif %}
+        <small>{{ pie }}</small>
+    </div>
+    {% if serie and serie|length > 1 %}<div class="grafico sparkline" data-grafico="sparkline" data-valores='{{ serie|tojson }}'></div>{% endif %}
+</{{ etiqueta }}>
+{%- endmacro %}
+
+{# Círculo con iniciales y color estable según el nombre #}
+{% macro avatar(nombre, grande=false) -%}
+{% set partes = (nombre or '?').split() %}
+{% set iniciales = (partes[0][:1] ~ (partes[1][:1] if partes|length > 1 else '')).upper() %}
+<span class="avatar-ini {{ 'grande' if grande }} tono-{{ (nombre|default('?')|length) % 6 }}" aria-hidden="true">{{ iniciales }}</span>
+{%- endmacro %}
+
+{# Pestañas para cambiar de periodo de corte y departamento (Indicadores, Nómina, Ficha) #}
+{% macro filtro_periodo(p, endpoint, extra={}, con_depto=true) -%}
+<form class="panel filtros filtros-compactos" method="GET">
+    <div>
+        <label for="periodo">Periodo de corte</label>
+        <select id="periodo" name="periodo" data-auto-enviar>
+            {% for clave, texto, ini, fin in p.periodos %}<option value="{{ clave }}" {{ 'selected' if clave == p.clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+    </div>
+    {% if con_depto %}
+    <div>
+        <label for="departamento">Departamento</label>
+        <select id="departamento" name="departamento" data-auto-enviar>
+            {% if not p.solo_su_area %}<option value="">Todos</option>{% endif %}
+            {% for dpt in p.departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if p.depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    {% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <noscript><div class="botones"><button class="boton azul" type="submit">Ver</button></div></noscript>
+</form>
+{%- endmacro %}

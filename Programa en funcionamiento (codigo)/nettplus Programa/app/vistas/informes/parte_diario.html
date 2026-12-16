@@ -1,0 +1,72 @@
+{#-
+  VISTA · Parte diario
+  La controla: informes_controlador.py -> parte_diario()
+-#}
+{% extends "base.html" %}
+{% from "partials/iconos.html" import icono %}
+{% block titulo %}Parte diario{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Parte diario del {{ fecha|fecha }}</h1>
+        <p>Quién asistió, quién llegó tarde y quién no marcó. El atraso se mide con el horario o turno vigente de cada persona
+           (si no tiene uno cargado, con la hora general {{ param.hora_entrada_defecto }}) y {{ param.tolerancia_minutos }} min de tolerancia.
+           Los permisos, ausencias y vacaciones aprobados dejan el día como justificado.</p>
+    </div>
+    <div class="acciones">
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('informes.exportar_parte', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('informes.exportar_parte', **dict(request.args.to_dict(), formato='pdf')) }}">{{ icono('descargar') }} Exportar a PDF</a>{% endif %}
+    </div>
+</div>
+
+<form class="panel filtros" method="GET">
+    <div>
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha" name="fecha" value="{{ fecha }}">
+    </div>
+    <div>
+        <label for="departamento">Departamento</label>
+        <select id="departamento" name="departamento">
+            {% if not solo_su_area %}<option value="">Todos</option>{% endif %}
+            {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="botones"><button class="boton azul" type="submit">Ver parte</button></div>
+</form>
+
+{% if resumen.feriado %}<div class="mensaje info-aviso">{{ icono('calendario') }} {{ fecha|fecha }} es feriado ({{ resumen.feriado }}): quien no marcó no cuenta como falta.</div>
+{% elif not resumen.laborable %}<div class="mensaje info-aviso">{{ icono('calendario') }} {{ fecha|fecha }} no es un día laborable según los parámetros: quien no marcó no cuenta como falta.</div>{% endif %}
+<section class="resultado" aria-label="Resumen del día">
+    <div><span>Asistieron</span><strong style="color:var(--verde-oscuro)" data-contar="{{ resumen.presentes }}">{{ resumen.presentes }}</strong></div>
+    <div><span>Con atraso</span><strong style="color:#7A6A00">{{ resumen.atrasos }}</strong></div>
+    <div><span>Sin marcación</span><strong style="color:var(--rojo)">{{ resumen.ausentes }}</strong></div>
+    <div><span>Justificados</span><strong style="color:var(--verde-oscuro)">{{ resumen.justificados }}</strong></div>
+    <div><span>Por revisar</span><strong style="color:var(--azul)">{{ resumen.observados }}</strong></div>
+</section>
+
+{% if detalle %}
+<div class="tabla-envoltura">
+<table>
+    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Horario</th><th>Entrada</th><th>Salida</th><th class="num">Marcaciones</th><th class="num">Atraso</th><th>Novedad</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for f in detalle %}
+        <tr>
+            <td class="codigo">{{ f.id_colaborador }}</td>
+            <td>{% if puede('ver_personal') %}<a href="{{ url_for('personal.ficha', id_colaborador=f.id_colaborador) }}">{{ f.nombres }}</a>{% else %}{{ f.nombres }}{% endif %}</td>
+            <td>{{ f.departamento or '—' }}</td>
+            <td class="nota-celda">{{ f.horario }}</td>
+            <td>{{ f.primera_entrada or '—' }}</td>
+            <td>{{ f.ultima_salida or '—' }}</td>
+            <td class="num">{{ f.marcaciones }}</td>
+            <td class="num">{{ (f.atraso ~ ' min') if f.atraso else '—' }}</td>
+            <td class="nota-celda">{{ f.novedad or '—' }}</td>
+            <td><span class="estado {{ {'A tiempo':'bien','Atraso':'alerta','Sin marcación':'mal','Revisar':'info','Justificado':'bien','Feriado':'neutro','No laborable':'neutro'}.get(f.estado, 'info') }}">{{ f.estado }}</span></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="tabla-envoltura"><div class="vacio"><strong>No hay colaboradores registrados</strong>Carga un reporte de marcaciones para generar el parte diario.</div></div>
+{% endif %}
+{% endblock %}

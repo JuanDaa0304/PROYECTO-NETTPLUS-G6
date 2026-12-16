@@ -1,0 +1,64 @@
+{#-
+  VISTA · Vista previa del Excel
+  La controla: importacion_controlador.py -> vista_previa()
+-#}
+{% extends "base.html" %}
+{% from "partials/iconos.html" import icono %}
+{% block titulo %}Vista previa{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Vista previa: {{ previa.original }}</h1>
+        <p>Reporte de <strong>{{ nombre_tipo }}</strong>. Revisa que el sistema reconoció bien el archivo. Todavía no se guardó nada.</p>
+    </div>
+</div>
+
+<div class="pasos-carga revelar" aria-label="Pasos">
+    <span class="paso hecho">{{ icono('check') }} Archivo elegido</span><span class="paso actual">{{ icono('ojo') }} Vista previa</span><span class="paso">{{ icono('carga') }} Guardar y validar</span>
+</div>
+
+{% if a.error %}
+<div class="mensaje error revelar">{{ a.error }}</div>
+{% elif a.faltan %}
+<div class="mensaje aviso revelar">Faltan columnas obligatorias: <strong>{{ a.faltan|join(', ') }}</strong>. Si confirmas, la carga se registrará como fallida.</div>
+{% else %}
+<div class="mensaje exito revelar">{{ icono('check') }} Formato reconocido. Al confirmar, cada fila pasa por los controles de duplicados, campos incompletos e inconsistencias.</div>
+{% endif %}
+
+<section class="resultado revelar">
+    <div><span>Hojas del libro</span><strong data-contar="{{ a.hojas }}">{{ a.hojas }}</strong></div>
+    <div><span>Hojas reconocidas</span><strong data-contar="{{ a.hojas_reconocidas|length }}">{{ a.hojas_reconocidas|length }}</strong></div>
+    <div><span>Filas con datos</span><strong data-contar="{{ a.filas }}">{{ a.filas }}</strong></div>
+    <div><span>Colaboradores</span><strong data-contar="{{ a.colaboradores }}">{{ a.colaboradores }}</strong></div>
+    <div><span>Fechas</span><strong style="font-size:17px">{% if a.desde %}{{ a.desde|fecha }} – {{ a.hasta|fecha }}{% else %}—{% endif %}</strong></div>
+</section>
+
+{% if a.columnas %}
+<section class="panel revelar">
+    <h2>Columnas encontradas</h2>
+    <p class="nota">{{ a.formato }}. En verde las que el sistema usa; en gris las que ignora.</p>
+    <div class="chips">{% for texto, campo in a.columnas %}<span class="chip {{ 'bien' if campo else 'neutro' }}">{% if campo %}{{ icono('check') }}{% endif %}{{ texto }}</span>{% endfor %}
+    {% for f in a.faltan %}<span class="chip mal">{{ icono('x') }} Falta: {{ f }}</span>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if a.muestra %}
+<section class="panel revelar">
+    <h2>Primeras filas</h2>
+    <p class="nota">Muestra de {{ a.muestra|length }} de {{ a.filas }} filas, solo con las columnas que se usan.</p>
+    <div class="tabla-envoltura sin-borde">
+    <table><thead><tr>{% for e in a.encabezados %}<th>{{ e }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for fila in a.muestra %}<tr>{% for v in fila %}<td>{{ v or '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    </div>
+</section>
+{% endif %}
+
+<div class="botones barra-guardar revelar">
+    <form method="POST" action="{{ url_for('importacion.confirmar', token=token) }}" data-cargando>
+        <button class="boton" type="submit">{{ icono('carga') }} Confirmar y guardar</button>
+    </form>
+    <form method="POST" action="{{ url_for('importacion.cancelar', token=token) }}">
+        <button class="boton secundario" type="submit">Cancelar</button>
+    </form>
+</div>
+{% endblock %}
