@@ -1,0 +1,131 @@
+{% from "partials/iconos.html" import icono %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}NettPlus{% endblock %} · Asistencia NettPlus</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/isotipo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        /* Tema y barra contraída antes de pintar (evita el parpadeo). Se recuerda en este navegador. */
+        document.documentElement.classList.add("js");
+        /* por si algo falla, nada queda oculto: a los 3 s se muestra todo */
+        setTimeout(function () { document.querySelectorAll(".revelar").forEach(function (e) { e.classList.add("visible"); }); }, 3000);
+        try {
+            var t = localStorage.getItem("np-tema");
+            if (t === "oscuro" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.tema = "oscuro";
+            if (localStorage.getItem("np-lateral") === "contraida") document.documentElement.classList.add("lateral-contraida");
+        } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/nettplus.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animaciones.css') }}">
+</head>
+<body class="con-app" data-usuario="{{ usuario.id_usuario }}" data-tour-pendiente="{{ 'si' if not usuario.debe_cambiar_clave else 'no' }}">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="app" id="app" style="--acento-rol: {{ usuario.color_rol or '#FDEA18' }}">
+
+    <aside class="lateral" aria-label="Menú principal" id="lateral">
+        <div class="lateral-marca">
+            <img class="logo-completo" src="{{ url_for('static', filename='img/logo_nettplus_negativo.png') }}" alt="Nettplus">
+            <img class="logo-iso" src="{{ url_for('static', filename='img/isotipo.png') }}" alt="" aria-hidden="true">
+            <button class="contraer" type="button" id="contraer" aria-label="Contraer menú" title="Contraer menú">{{ icono('contraer') }}</button>
+        </div>
+        <div class="rol-chip" title="Tu rol: las opciones del menú dependen de sus permisos">
+            <span class="rol-punto"></span><span class="rol-texto">{{ usuario.rol }}</span>
+            {% if solo_su_area_global %}<span class="rol-area">Solo mi área</span>{% endif %}
+        </div>
+        <nav class="menu" id="menu" data-tour="menu">
+            <span class="menu-indicador" id="menu-indicador" aria-hidden="true"></span>
+            {% for seccion, items in menu %}
+                <div class="menu-seccion">{{ seccion }}</div>
+                {% for item in items %}
+                    {% set activo = request.endpoint == item.endpoint and (not item.sprint or ('/' ~ ((request.view_args or {}).get('modulo') or '#')) in item.url) %}
+                    <a href="{{ item.url }}" class="{{ 'activo' if activo }}" {% if activo %}aria-current="page"{% endif %} data-titulo="{{ item.texto }}">
+                        {{ icono(item.icono) }} <span class="menu-texto">{{ item.texto }}</span>
+                        {% if item.sprint %}<span class="pendiente">{{ item.sprint }}</span>{% endif %}
+                        {% if item.endpoint == 'alertas.lista' %}<span class="contador-menu" data-contador-alertas hidden></span>{% endif %}
+                    </a>
+                {% endfor %}
+            {% endfor %}
+        </nav>
+        <div class="lateral-pie">NetPlus · Grupo 6 · Sprint 3</div>
+    </aside>
+
+    <div class="principal">
+        <header class="superior">
+            <button class="boton-menu" type="button" aria-label="Abrir menú" onclick="document.getElementById('app').classList.toggle('menu-abierto')">{{ icono('menu') }}</button>
+            <button class="buscador" type="button" id="abrir-busqueda" data-tour="buscar" aria-label="Buscar (Ctrl + K)">
+                {{ icono('buscar') }} <span>Buscar colaborador o pantalla…</span> <kbd>Ctrl K</kbd>
+            </button>
+            <div class="corte" title="Periodo de corte de NetPlus: del {{ param.dia_inicio_corte }} al {{ (param.dia_inicio_corte|int) - 1 }}">
+                <div class="corte-texto">Corte <strong>{{ periodo_actual }}</strong> · día {{ corte_dia }} de {{ corte_total }}</div>
+                <div class="corte-barra" aria-hidden="true"><span style="--ancho: {{ corte_pct }}%"></span></div>
+            </div>
+            <div class="herramientas">
+                {% if puede('ver_alertas') %}
+                <div class="campana-envoltura" data-tour="alertas">
+                    <button class="icono-boton campana" type="button" id="campana" aria-label="Alertas" aria-expanded="false" aria-controls="panel-alertas">
+                        {{ icono('campana') }}<span class="burbuja" id="burbuja-alertas" hidden></span>
+                    </button>
+                    <div class="desplegable alertas-desplegable" id="panel-alertas" hidden>
+                        <div class="desplegable-cabeza"><strong>Alertas</strong><small id="alertas-periodo"></small>
+                            <button type="button" class="enlace-boton" id="alertas-vistas">Marcar todas como vistas</button></div>
+                        <div class="desplegable-cuerpo" id="lista-alertas">
+                            <div class="esqueleto-linea"></div><div class="esqueleto-linea corta"></div><div class="esqueleto-linea"></div>
+                        </div>
+                        <a class="desplegable-pie" href="{{ url_for('alertas.lista') }}">Ver todas las alertas {{ icono('flecha') }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                <button class="icono-boton" type="button" id="cambiar-tema" data-tour="tema" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro">
+                    <span class="icono-luna">{{ icono('luna') }}</span><span class="icono-sol">{{ icono('sol') }}</span>
+                </button>
+                <button class="icono-boton" type="button" id="iniciar-tour" aria-label="Recorrido guiado" title="Recorrido guiado">{{ icono('ayuda') }}</button>
+                <div class="usuario">
+                    <a class="usuario-enlace" href="{{ url_for('perfil.ver') }}" title="Mi perfil">
+                        <div class="usuario-datos">
+                            <strong>{{ usuario.nombre }}</strong>
+                            <small>{{ usuario.rol }}</small>
+                        </div>
+                        <div class="avatar" aria-hidden="true">{{ usuario.nombre[:1] }}</div>
+                    </a>
+                    <a class="icono-boton" href="{{ url_for('auth.logout') }}" title="Cerrar sesión" aria-label="Cerrar sesión">{{ icono('salir') }}</a>
+                </div>
+            </div>
+        </header>
+
+        <main class="contenido entrada-pagina" id="contenido">
+            {% include "partials/mensajes.html" %}
+            {% block contenido %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<!-- Búsqueda rápida (Ctrl + K) -->
+<div class="modal-busqueda" id="modal-busqueda" hidden role="dialog" aria-modal="true" aria-label="Búsqueda rápida">
+    <div class="modal-caja">
+        <div class="modal-entrada">{{ icono('buscar') }}<input id="texto-busqueda" placeholder="Escribe un nombre, un código o una pantalla…" autocomplete="off"><kbd>Esc</kbd></div>
+        <div class="modal-resultados" id="resultados-busqueda" data-url="{{ url_for('buscar.buscar') }}">
+            <p class="modal-ayuda">{{ icono('teclado') }} Usa ↑ ↓ para moverte y Enter para abrir.</p>
+        </div>
+    </div>
+</div>
+
+{% if session.pop('bienvenida', False) %}
+<div class="bienvenida" id="bienvenida" aria-hidden="true">
+    <div class="bienvenida-centro">
+        <div class="bienvenida-iso"><img src="{{ url_for('static', filename='img/isotipo.png') }}" alt=""><span class="onda"></span><span class="onda dos"></span></div>
+        <h2>Hola, {{ usuario.nombre.split(' ')[0] }}</h2>
+        <p>{{ usuario.rol }}</p>
+    </div>
+</div>
+{% endif %}
+
+<script>window.NP = {alertas: {% if puede('ver_alertas') %}"{{ url_for('alertas.recientes') }}"{% else %}null{% endif %}, vistas: "{{ url_for('alertas.marcar_vistas') }}"};</script>
+<script src="{{ url_for('static', filename='js/graficos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nettplus.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

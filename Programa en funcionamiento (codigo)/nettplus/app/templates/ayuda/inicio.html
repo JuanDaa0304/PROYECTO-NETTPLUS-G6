@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/iconos.html" import icono %}
+{% block titulo %}Ayuda{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div><h1>Ayuda</h1><p>Respuestas rápidas sobre cómo funciona el sistema. También puedes repetir el recorrido guiado.</p></div>
+    <div class="acciones"><button class="boton" type="button" data-iniciar-tour>{{ icono('chispa') }} Repetir el recorrido</button></div>
+</div>
+
+<div class="atajos panel revelar">
+    <h2>{{ icono('teclado') }} Atajos</h2>
+    <ul><li><kbd>Ctrl</kbd> + <kbd>K</kbd> Buscar un colaborador o una pantalla</li><li><kbd>Esc</kbd> Cerrar la búsqueda o un desplegable</li><li><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> Moverse y abrir en la búsqueda</li></ul>
+</div>
+
+<div class="preguntas">
+{% set preguntas = [
+  ('carga', '¿Cómo cargo el reporte de Z-BioTime?', 'En «Carga de archivos» elige la pestaña (marcaciones, horarios o permisos y horas extras), arrastra el Excel y pulsa «Revisar archivo». Verás una vista previa con las columnas reconocidas y una muestra; si todo está bien, confirma la carga.', 'importar'),
+  ('reloj', '¿Cómo se calcula un atraso?', 'Se compara la primera entrada del día con la hora de inicio del horario vigente de la persona (o con la hora general ' ~ param.hora_entrada_defecto ~ ' si no tiene horario). Si llega más de ' ~ param.tolerancia_minutos ~ ' minutos después, cuenta como atraso.', None),
+  ('alerta', '¿Cuándo un día cuenta como falta?', 'Cuando es un día laborable, no es feriado, ya se cargaron marcaciones de ese día y la persona no tiene ninguna marcación ni una ausencia, permiso o vacación aprobados.', None),
+  ('personal', '¿Dónde veo todo sobre un colaborador?', 'En «Personal» toca su nombre (o búscalo con Ctrl + K). Su ficha muestra asistencia, puntualidad, atrasos, faltas, horas, el calendario del corte con colores, sus solicitudes y las notas internas.', 'ver_personal'),
+  ('indicadores', '¿Qué muestra Indicadores?', 'El mapa de calor de asistencia, el ranking de puntualidad, atrasos y faltas por departamento, la evolución por corte y la comparación con el periodo anterior.', 'ver_indicadores'),
+  ('campana', '¿De dónde salen las alertas?', 'Se calculan solas con los límites de «Parámetros y feriados»: faltas, atrasos, días con marcación incompleta, horas extras altas y solicitudes pendientes.', 'ver_alertas'),
+  ('nomina', '¿Cómo uso el resumen de nómina?', 'Elige el corte y revisa quién está «Listo» (sin solicitudes pendientes ni marcaciones incompletas). Exporta a Excel para Contabilidad.', 'ver_nomina'),
+  ('escudo', '¿Cómo cambio lo que puede hacer un rol?', 'En «Cuentas y roles» → «Roles y permisos» → «Editar permisos». La barra lateral de los usuarios de ese rol cambia al instante.', 'administrar_roles'),
+  ('ajustes', '¿Cómo cambio la tolerancia o la hora de entrada?', 'En «Parámetros y feriados». Ahí también se registran los feriados y los límites de las alertas.', 'administrar_parametros'),
+  ('luna', '¿Puedo usar el modo oscuro?', 'Sí, con el botón de la luna en la barra superior. El sistema lo recuerda en tu navegador.', None)] %}
+{% for ic, pregunta, respuesta, permiso in preguntas if not permiso or puede(permiso) %}
+    <details class="pregunta revelar" style="--i: {{ loop.index0 }}"><summary>{{ icono(ic) }} {{ pregunta }}</summary><p>{{ respuesta }}</p></details>
+{% endfor %}
+</div>
+{% endblock %}

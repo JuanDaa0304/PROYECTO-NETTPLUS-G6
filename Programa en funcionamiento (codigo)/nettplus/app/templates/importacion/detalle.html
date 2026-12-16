@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}Detalle de carga{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>{{ c.nombre_archivo }}</h1>
+        <p>Cargado el {{ c.fecha_hora|fechahora }} por {{ c.usuario or '—' }} ·
+           Reporte: {{ {'MARCACIONES':'marcaciones','HORARIOS':'horarios y turnos','SOLICITUDES':'permisos y horas extras'}.get(c.tipo_importacion, c.tipo_importacion) }} ·
+           Formato: {{ {'HOJA_POR_COLABORADOR':'una hoja por colaborador','HOJA_UNICA':'una sola hoja'}.get(c.formato_archivo, 'no reconocido') }}</p>
+    </div>
+    <div class="acciones">
+        <span class="estado {{ {'EXITOSA':'bien','CON OBSERVACIONES':'alerta','FALLIDA':'mal'}.get(c.resultado, 'info') }}" style="font-size:14px;padding:6px 14px">{{ c.resultado|capitalize }}</span>
+    </div>
+</div>
+
+{% if celebrar %}<div class="celebracion" data-confeti aria-hidden="true"></div>
+<div class="mensaje exito revelar">🎉 Carga perfecta: todas las filas se guardaron sin errores.</div>{% endif %}
+<section class="resultado revelar" aria-label="Resultado de la carga">
+    <div><span>Filas leídas</span><strong data-contar="{{ c.registros_leidos }}">{{ c.registros_leidos }}</strong></div>
+    <div><span>{{ {'HORARIOS':'Horarios guardados','SOLICITUDES':'Solicitudes guardadas'}.get(c.tipo_importacion, 'Marcaciones guardadas') }}</span><strong style="color:var(--verde-oscuro)" data-contar="{{ c.registros_cargados }}">{{ c.registros_cargados }}</strong></div>
+    <div><span>Filas con error</span><strong style="color:var(--rojo)">{{ c.registros_con_error }}</strong></div>
+    <div><span>{{ 'Días inconsistentes' if c.tipo_importacion == 'MARCACIONES' else 'Fechas inconsistentes' }}</span><strong style="color:#7A6A00">{{ incidencias|selectattr('tipo_incidencia', 'equalto', 'INCONSISTENTE')|list|length }}</strong></div>
+</section>
+
+<section class="panel">
+    <h2>Incidencias</h2>
+    {% if c.tipo_importacion == 'MARCACIONES' %}
+    <p class="nota">Las filas duplicadas o incompletas no se guardaron. Los días inconsistentes sí se guardaron, pero deben revisarse.</p>
+    {% else %}
+    <p class="nota">Las filas con incidencias no se guardaron; corrige el dato en Z-BioTime y vuelve a exportar el reporte.</p>
+    {% endif %}
+    {% if incidencias %}
+    <div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Tipo</th><th class="num">Fila</th><th>Descripción</th></tr></thead>
+        <tbody>
+        {% for i in incidencias %}
+            <tr>
+                <td><span class="estado {{ {'DUPLICADO':'info','INCOMPLETO':'mal','INCONSISTENTE':'alerta','FORMATO':'mal'}.get(i.tipo_incidencia, 'info') }}">{{ i.tipo_incidencia|capitalize }}</span></td>
+                <td class="num">{{ i.numero_fila or '—' }}</td>
+                <td>{{ i.descripcion }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="vacio"><strong>Sin incidencias</strong>Todas las filas del archivo se guardaron correctamente.</div>
+    {% endif %}
+</section>
+<div class="botones">
+    <a class="boton secundario" href="{{ url_for('importacion.registro') }}">Volver al registro</a>
+    {% if c.tipo_importacion == 'HORARIOS' %}
+    <a class="boton secundario" href="{{ url_for('novedades.horarios') }}">Ver horarios</a>
+    {% elif c.tipo_importacion == 'SOLICITUDES' %}
+    <a class="boton secundario" href="{{ url_for('novedades.lista') }}">Ver permisos y horas extras</a>
+    {% else %}
+    <a class="boton secundario" href="{{ url_for('marcaciones.historial') }}">Ver marcaciones</a>
+    {% endif %}
+</div>
+{% endblock %}
