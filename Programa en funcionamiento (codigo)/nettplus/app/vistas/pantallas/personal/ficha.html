@@ -1,0 +1,154 @@
+{#-
+  VISTA · Ficha del colaborador
+  La controla: personal_controlador.py -> ficha()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% from "comunes/componentes.html" import avatar, filtro_periodo %}
+{% block titulo %}{{ c.nombres }}{% endblock %}
+{% block contenido %}
+<div class="ficha-cabeza revelar">
+    {{ avatar(c.nombres, true) }}
+    <div class="ficha-datos">
+        <h1>{{ c.nombres }}</h1>
+        <p>Código <strong>{{ c.id_colaborador }}</strong> · {{ c.departamento or 'Sin departamento' }} ·
+           <span class="estado {{ 'bien' if c.estado_laboral == 'ACTIVO' else 'mal' }}">{{ c.estado_laboral|capitalize }}</span></p>
+        <p class="ficha-horario">{{ icono('horarios') }}
+            {% if horario %}Horario {{ horario.tipo_horario|lower }} {{ horario.hora_inicio }}–{{ horario.hora_fin }} (desde {{ horario.fecha_inicio_vigencia|fecha }}{% if horario.fecha_fin_vigencia %} hasta {{ horario.fecha_fin_vigencia|fecha }}{% endif %})
+            {% else %}Sin horario importado: se usa la hora general {{ param.hora_entrada_defecto }}{% endif %} · tolerancia {{ param.tolerancia_minutos }} min</p>
+    </div>
+    <div class="acciones">
+        <a class="boton secundario" href="{{ url_for('personal.lista') }}">Volver a Personal</a>
+        {% if puede('ver_marcaciones') %}<a class="boton secundario" href="{{ url_for('marcaciones.historial', q=c.id_colaborador, periodo=p.clave) }}">{{ icono('marcaciones') }} Marcaciones</a>{% endif %}
+    </div>
+</div>
+
+{{ filtro_periodo(p, 'personal.ficha', con_depto=false) }}
+
+{% if t and t.evaluados %}
+<section class="kpis kpis-ficha revelar">
+    {% set filas = [
+        ('Asistencia', t.asistencia_pct, '%', anterior.asistencia_pct if anterior else none, true, 'personal'),
+        ('Puntualidad', t.puntualidad_pct, '%', anterior.puntualidad_pct if anterior else none, true, 'reloj'),
+        ('Atrasos', t.atrasos, '', anterior.atrasos if anterior else none, false, 'horarios'),
+        ('Faltas sin justificar', t.faltas, '', anterior.faltas if anterior else none, false, 'alerta'),
+        ('Horas promedio por día', t.horas_promedio, 'h', anterior.horas_promedio if anterior else none, none, 'marcaciones'),
+        ('Horas extras aprobadas', t.horas_extras, 'h', anterior.horas_extras if anterior else none, none, 'tendencia')] %}
+    {% for titulo, valor, suf, ant, mejor_mas, ic in filas %}
+    <div class="kpi">
+        <div class="kpi-cabeza"><span class="kpi-icono">{{ icono(ic) }}</span><span class="kpi-titulo">{{ titulo }}</span></div>
+        <strong class="kpi-valor"><span data-contar="{{ valor if valor is not none else '' }}">{{ valor if valor is not none else '—' }}</span>{% if valor is not none and suf %}<small>{{ suf }}</small>{% endif %}</strong>
+        <div class="kpi-pie">
+            {% if ant is not none and valor is not none %}
+                {% set dif = (valor - ant)|round(1) %}
+                {% set mejor = (dif > 0 and mejor_mas) or (dif < 0 and mejor_mas == false) %}
+                {% set peor = (dif < 0 and mejor_mas) or (dif > 0 and mejor_mas == false) %}
+                <span class="delta {{ 'mejor' if mejor else ('peor' if peor else 'igual') }}">{% if dif > 0 %}{{ icono('subir') }}{% elif dif < 0 %}{{ icono('bajar') }}{% endif %}{{ dif|signo }}</span>
+                <small>vs. {{ nombre_anterior }}</small>
+            {% else %}<small>sin corte anterior para comparar</small>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+<div class="rejilla-dash">
+    <section class="panel revelar">
+        <div class="panel-cabeza"><div><h2>{{ icono('calendario') }} Calendario del corte</h2><p class="nota">{{ p.nombre }} · pasa el cursor sobre un día para ver el detalle.</p></div></div>
+        <div class="calendario">
+            {% for d in ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'] %}<span class="cal-dia-nombre">{{ d }}</span>{% endfor %}
+            {% for semana in semanas %}{% for f in semana %}
+                {% if f %}
+                    {% set dia = datos.dias[f] %}
+                    {% set info = estados[dia.estado] %}
+                    <span class="cal-dia est-{{ dia.estado }}" style="--i: {{ loop.index0 }}" tabindex="0"
+                          data-tip="{{ f|dia_corto }} · {{ info[0] }}{% if dia.entrada %} · entrada {{ dia.entrada }}{% endif %}{% if dia.salida %} · salida {{ dia.salida }}{% endif %}{% if dia.atraso %} · {{ dia.atraso }} min tarde{% endif %}{% if dia.novedad %} · {{ dia.novedad }}{% endif %}{% if dia.detalle %} · {{ dia.detalle }}{% endif %}">
+                        <b>{{ f[8:10]|int }}</b>{% if dia.atraso %}<small>+{{ dia.atraso }}'</small>{% elif dia.entrada %}<small>{{ dia.entrada }}</small>{% endif %}
+                    </span>
+                {% else %}<span class="cal-dia vacio-cal"></span>{% endif %}
+            {% endfor %}{% endfor %}
+        </div>
+        <div class="leyenda leyenda-cal">
+            {% for clave in ['a_tiempo','atraso','falta','justificado','incompleto','feriado','sin_datos'] %}<span><i class="cuadro est-{{ clave }}"></i>{{ estados[clave][0] }}</span>{% endfor %}
+        </div>
+    </section>
+
+    <section class="panel revelar">
+        <div class="panel-cabeza"><div><h2>Resumen de días</h2><p class="nota">{{ t.evaluados }} días laborables evaluados</p></div></div>
+        <div class="grafico" data-grafico="dona" data-centro="{{ t.evaluados }}" data-centro-texto="días"
+             data-datos='{{ [
+                {"etiqueta": "A tiempo", "valor": t.a_tiempo, "color": "verde"},
+                {"etiqueta": "Atraso", "valor": t.atrasos, "color": "amarillo"},
+                {"etiqueta": "Falta", "valor": t.faltas, "color": "rojo"},
+                {"etiqueta": "Justificado", "valor": t.justificados, "color": "celeste"},
+                {"etiqueta": "Incompleta", "valor": t.incompletos, "color": "azul"}]|tojson }}'></div>
+        <dl class="datos-lista">
+            <div><dt>Minutos de atraso</dt><dd>{{ t.min_atraso }} min</dd></div>
+            <div><dt>Horas trabajadas</dt><dd>{{ t.horas_trabajadas }} h</dd></div>
+            <div><dt>Solicitudes pendientes</dt><dd>{{ t.pendientes }}</dd></div>
+        </dl>
+    </section>
+</div>
+
+{% if tendencia|length > 1 %}
+<section class="panel revelar">
+    <div class="panel-cabeza"><div><h2>{{ icono('tendencia') }} Evolución por corte</h2><p class="nota">Asistencia y puntualidad de los últimos cortes con datos.</p></div></div>
+    <div class="grafico" data-grafico="lineas" data-sufijo="%" data-max="100"
+         data-etiquetas='{{ tendencia|map(attribute="periodo")|list|tojson }}'
+         data-series='{{ [{"nombre": "Asistencia", "color": "verde", "valores": tendencia|map(attribute="asistencia_pct")|list},
+                          {"nombre": "Puntualidad", "color": "azul", "valores": tendencia|map(attribute="puntualidad_pct")|list}]|tojson }}'></div>
+</section>
+{% endif %}
+{% else %}
+<section class="panel vacio-grande"><div class="ilustracion-vacia">{{ icono('calendario') }}</div><h2>Sin días evaluados en este corte</h2><p>No hay marcaciones cargadas para {{ c.nombres }} en {{ p.nombre }}. Prueba con otro periodo.</p></section>
+{% endif %}
+
+<div class="rejilla-2">
+    <section class="panel revelar">
+        <div class="panel-cabeza"><div><h2>{{ icono('novedades') }} Permisos y horas extras</h2><p class="nota">Solicitudes del corte</p></div></div>
+        {% if novedades %}
+        <ul class="lista-simple">
+        {% for n in novedades %}
+            <li><span class="estado {{ {'APROBADO':'bien','PENDIENTE':'alerta','RECHAZADO':'mal'}[n.estado_aprobacion] }}">{{ n.estado_aprobacion|capitalize }}</span>
+                <div><strong>{{ n.tipo_novedad|capitalize }}</strong><small>{{ n.fecha_inicio|fecha }}{% if n.fecha_fin != n.fecha_inicio %} al {{ n.fecha_fin|fecha }}{% endif %}{% if n.hora_inicio %} · {{ n.hora_inicio }}–{{ n.hora_fin }}{% endif %}{% if n.horas %} · {{ n.horas }} h{% endif %}{% if n.motivo %} · {{ n.motivo }}{% endif %}</small></div></li>
+        {% endfor %}
+        </ul>
+        {% else %}<div class="vacio pequeno">Sin solicitudes en el corte.</div>{% endif %}
+    </section>
+
+    <section class="panel revelar" id="notas">
+        <div class="panel-cabeza"><div><h2>{{ icono('nota') }} Notas internas</h2><p class="nota">Solo las ve el personal autorizado. Quedan en la trazabilidad.</p></div></div>
+        {% if puede('gestionar_notas') %}
+        <form method="POST" action="{{ url_for('personal.agregar_nota', id_colaborador=c.id_colaborador) }}" class="form-nota">
+            <input type="hidden" name="periodo" value="{{ p.clave }}">
+            <textarea name="texto" rows="2" maxlength="500" placeholder="Ej.: Presentó certificado médico del 05/11." required></textarea>
+            <button class="boton" type="submit">{{ icono('mas') }} Agregar nota</button>
+        </form>
+        {% endif %}
+        {% if notas %}
+        <ul class="notas">
+        {% for n in notas %}
+            <li><p>{{ n.texto }}</p><small>{{ n.autor or '—' }} · {{ n.fecha_hora|fechahora }}</small>
+                {% if puede('gestionar_notas') and n.id_usuario == usuario.id_usuario %}
+                <form method="POST" action="{{ url_for('personal.eliminar_nota', id_colaborador=c.id_colaborador, id_nota=n.id_nota) }}" data-confirmar="¿Eliminar esta nota?">
+                    <button class="enlace-boton peligro" type="submit">Eliminar</button></form>{% endif %}</li>
+        {% endfor %}
+        </ul>
+        {% else %}<div class="vacio pequeno">Todavía no hay notas.</div>{% endif %}
+    </section>
+</div>
+
+{% if marcaciones %}
+<details class="panel desplegable-seccion revelar">
+    <summary><h2>{{ icono('marcaciones') }} Marcaciones del corte ({{ marcaciones|length }})</h2></summary>
+    <div class="tabla-envoltura sin-borde">
+    <table>
+        <thead><tr><th>Fecha</th><th>Hora</th><th>Marcación</th><th>Forma</th><th>Fuente</th></tr></thead>
+        <tbody>{% for m in marcaciones|sort(attribute='hora_marcacion')|sort(attribute='fecha') %}
+            <tr><td>{{ m.fecha|dia_corto }}</td><td>{{ m.hora_marcacion }}</td><td>{{ m.tipo_marcacion }}</td><td>{{ m.forma_marcacion or '—' }}</td><td>{{ m.fuente or '—' }}{% if m.corregida %} <span class="chip alerta" title="Motivo: {{ m.motivo_correccion }}">Corregida</span>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+    </div>
+    {% if puede('corregir_marcaciones') %}<p><a class="boton secundario pequeno" href="{{ url_for('marcaciones.historial', q=c.id_colaborador, periodo=p.clave) }}#correcciones">{{ icono('marcaciones') }} Corregir marcaciones de {{ c.nombres }}</a></p>{% endif %}
+</details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{#-
+  VISTA · Crear o editar una cuenta
+  La controla: cuentas_controlador.py -> editar()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% block titulo %}{{ 'Editar cuenta' if u else 'Nueva cuenta' }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div><h1>{{ 'Editar la cuenta de ' ~ u.nombre if u else 'Nueva cuenta' }}</h1>
+        <p>{% if u %}Usuario <strong>{{ u.nombre_usuario }}</strong> · creado con el rol {{ u.rol }}.{% else %}Si dejas la contraseña vacía se genera una temporal. La persona deberá cambiarla en su primer ingreso.{% endif %}</p></div>
+    <div class="acciones"><a class="boton secundario" href="{{ url_for('cuentas.usuarios') }}">Volver</a></div>
+</div>
+{% include "pantallas/cuentas/_pestanas.html" %}
+
+<div class="rejilla-2">
+<form class="panel formulario" method="POST" autocomplete="off">
+    <div class="campo"><label for="nombre">Nombre de la persona</label><input id="nombre" name="nombre" required value="{{ form.get('nombre') or (u.nombre if u else '') }}"></div>
+    {% if not u %}
+    <div class="campo"><label for="nombre_usuario">Usuario para ingresar</label><input id="nombre_usuario" name="nombre_usuario" required pattern="[A-Za-z0-9._]+" value="{{ form.get('nombre_usuario', '') }}" placeholder="p. ej. mlopez"></div>
+    <div class="campo"><label for="clave">Contraseña inicial (opcional)</label><input id="clave" name="clave" type="text" placeholder="Se genera una si la dejas vacía"><small class="ayuda-campo">Mínimo 8 caracteres, con letras y números.</small></div>
+    {% endif %}
+    <div class="campo"><label for="id_rol">Rol</label>
+        <select id="id_rol" name="id_rol" required>
+            {% for r in roles %}<option value="{{ r.id_rol }}" {{ 'selected' if (form.get('id_rol')|int if form.get('id_rol') else (u.id_rol if u else 1)) == r.id_rol }}>{{ r.nombre }}</option>{% endfor %}
+        </select>
+        <small class="ayuda-campo">Lo que puede hacer cada rol se define en «Roles y permisos».</small></div>
+    <div class="campo"><label for="id_departamento">Departamento (alcance)</label>
+        <select id="id_departamento" name="id_departamento">
+            <option value="">— Ninguno (ve todos si su rol lo permite) —</option>
+            {% for d in departamentos %}<option value="{{ d.id_departamento }}" {{ 'selected' if (form.get('id_departamento')|int if form.get('id_departamento') else (u.id_departamento if u else none)) == d.id_departamento }}>{{ d.nombre }}</option>{% endfor %}
+        </select>
+        <small class="ayuda-campo">Obligatorio para roles sin el permiso «Ver todos los departamentos» (p. ej. Jefe de área).</small></div>
+    <label class="interruptor"><input type="checkbox" name="activa" value="1" {{ 'checked' if (not u or u.estado_cuenta == 'ACTIVA') }}><span class="interruptor-pista"></span> Cuenta activa</label>
+    <div class="botones" style="margin-top:18px"><button class="boton" type="submit">{{ icono('check') }} Guardar</button><a class="boton secundario" href="{{ url_for('cuentas.usuarios') }}">Cancelar</a></div>
+</form>
+
+{% if u %}
+<section class="panel">
+    <h2>{{ icono('candado') }} Contraseña</h2>
+    <p class="nota">Genera una contraseña temporal nueva. Se mostrará una sola vez y la persona deberá cambiarla al ingresar.</p>
+    <form method="POST" action="{{ url_for('cuentas.restablecer_clave', id_usuario=u.id_usuario) }}" data-confirmar="¿Restablecer la contraseña de {{ u.nombre }}?">
+        <button class="boton secundario" type="submit">Restablecer contraseña</button>
+    </form>
+    <hr class="separador">
+    <dl class="datos-lista">
+        <div><dt>Último acceso</dt><dd>{{ u.ultimo_acceso|fechahora if u.ultimo_acceso else 'Nunca' }}</dd></div>
+        <div><dt>Departamento actual</dt><dd>{{ u.departamento or '—' }}</dd></div>
+        <div><dt>Debe cambiar la contraseña</dt><dd>{{ 'Sí' if u.debe_cambiar_clave else 'No' }}</dd></div>
+    </dl>
+</section>
+{% endif %}
+</div>
+{% endblock %}

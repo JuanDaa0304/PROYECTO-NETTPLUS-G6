@@ -1,0 +1,163 @@
+{#-
+  VISTA · Marcaciones
+  La controla: marcaciones_controlador.py -> historial()
+  Sprint 4: los formularios «Agregar marcación» y «Corregir» envían a marcaciones_controlador.py -> corregir()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% block titulo %}Marcaciones{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>{% if colaborador %}Marcaciones de {{ colaborador.nombres }}{% else %}Marcaciones{% endif %}</h1>
+        <p>{% if colaborador %}Código {{ colaborador.id_colaborador }} · {{ colaborador.departamento or 'Sin departamento' }}{% else %}Historial de asistencia por rango de fechas, periodo de corte, departamento o colaborador.{% endif %}</p>
+    </div>
+    <div class="acciones">
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('marcaciones.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
+    </div>
+</div>
+
+{% if error %}<div class="mensaje error" role="alert">{{ error }}</div>{% endif %}
+
+<form class="panel filtros" method="GET">
+    <div>
+        <label for="periodo">Periodo de corte</label>
+        <select id="periodo" name="periodo">
+            <option value="">Elegir fechas a mano</option>
+            {% for clave, texto, ini, fin in periodos %}<option value="{{ clave }}" {{ 'selected' if periodo == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="desde">Desde</label>
+        <input type="date" id="desde" name="desde" value="{{ desde if not periodo }}">
+    </div>
+    <div>
+        <label for="hasta">Hasta</label>
+        <input type="date" id="hasta" name="hasta" value="{{ hasta if not periodo }}">
+    </div>
+    <div>
+        <label for="departamento">Departamento</label>
+        <select id="departamento" name="departamento">
+            {% if puede("ver_todos_departamentos") %}<option value="">Todos</option>{% endif %}
+            {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="q">Colaborador</label>
+        <input id="q" name="q" value="{{ q }}" placeholder="Código o nombre">
+    </div>
+    <div class="botones">
+        <button class="boton azul" type="submit">{{ icono('buscar') }} Filtrar</button>
+        <a class="boton secundario" href="{{ url_for('marcaciones.historial') }}">Limpiar</a>
+    </div>
+</form>
+
+{# Sprint 4 · SCRUM-42: correcciones de marcación (solo con el permiso «corregir_marcaciones») #}
+{% set puede_corregir = puede('corregir_marcaciones') %}
+{% set volver = request.full_path %}
+{% if puede_corregir %}
+<details class="panel desplegable-seccion" id="agregar-marcacion">
+    <summary><h2>{{ icono('marcaciones') }} Agregar marcación</h2></summary>
+    <p>Para registrar una entrada o salida que no quedó en el reloj (por ejemplo, una salida olvidada). El motivo es obligatorio y queda en la trazabilidad.</p>
+    <form method="POST" action="{{ url_for('marcaciones.corregir') }}" class="filtros">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="accion" value="AGREGAR">
+        <input type="hidden" name="volver" value="{{ volver }}">
+        <div><label for="nueva-codigo">Código del colaborador</label>
+            <input id="nueva-codigo" name="id_colaborador" value="{{ colaborador.id_colaborador if colaborador else '' }}" required></div>
+        <div><label for="nueva-fecha">Fecha</label><input id="nueva-fecha" type="date" name="fecha" required></div>
+        <div><label for="nueva-hora">Hora</label><input id="nueva-hora" type="time" name="hora" required></div>
+        <div><label for="nueva-tipo">Tipo</label>
+            <select id="nueva-tipo" name="tipo"><option>Entrada</option><option>Salida</option></select></div>
+        <div><label for="nueva-motivo">Motivo</label>
+            <input id="nueva-motivo" name="motivo" maxlength="500" required placeholder="Ej.: olvidó marcar la salida"></div>
+        <div class="botones"><button class="boton azul" type="submit">Guardar marcación</button></div>
+    </form>
+</details>
+{% endif %}
+
+{% if filas %}
+<div class="tabla-envoltura">
+<table>
+    <thead><tr><th>Fecha</th><th>Hora</th><th>Marcación</th><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Forma</th><th>Fuente</th>{% if puede_corregir %}<th>Corrección</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in filas %}
+        <tr>
+            <td>{{ r.fecha|fecha }}</td>
+            <td class="num" style="text-align:left">{{ r.hora_marcacion }}</td>
+            <td><span class="estado {{ 'bien' if r.tipo_marcacion == 'Entrada' else 'info' }}">{{ r.tipo_marcacion }}</span></td>
+            <td class="codigo">{{ r.id_colaborador }}</td>
+            <td>{{ r.nombres }}</td>
+            <td>{{ r.departamento or '—' }}</td>
+            <td>{{ r.forma_marcacion or '—' }}</td>
+            <td>{{ r.fuente or '—' }}{% if r.corregida %} <span class="chip alerta" title="Motivo: {{ r.motivo_correccion }}">Corregida</span>{% endif %}</td>
+            {% if puede_corregir %}
+            <td>
+                <details>
+                    <summary class="boton secundario pequeno">Corregir</summary>
+                    <form method="POST" action="{{ url_for('marcaciones.corregir') }}" class="filtros">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="accion" value="MODIFICAR">
+                        <input type="hidden" name="id_marcacion" value="{{ r.id_registro }}">
+                        <input type="hidden" name="volver" value="{{ volver }}">
+                        <div><label>Fecha</label><input type="date" name="fecha" value="{{ r.fecha }}" required></div>
+                        <div><label>Hora</label><input type="time" name="hora" value="{{ r.hora_marcacion }}" required></div>
+                        <div><label>Tipo</label><select name="tipo">
+                            <option {{ 'selected' if r.tipo_marcacion == 'Entrada' }}>Entrada</option>
+                            <option {{ 'selected' if r.tipo_marcacion == 'Salida' }}>Salida</option></select></div>
+                        <div><label>Motivo</label><input name="motivo" maxlength="500" required></div>
+                        <div class="botones"><button class="boton azul pequeno" type="submit">Modificar</button></div>
+                    </form>
+                    <form method="POST" action="{{ url_for('marcaciones.corregir') }}" class="filtros">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="accion" value="ANULAR">
+                        <input type="hidden" name="id_marcacion" value="{{ r.id_registro }}">
+                        <input type="hidden" name="volver" value="{{ volver }}">
+                        <div><label>Motivo de la anulación</label><input name="motivo" maxlength="500" required></div>
+                        <div class="botones"><button class="boton secundario pequeno" type="submit">Anular marcación</button></div>
+                    </form>
+                </details>
+            </td>
+            {% endif %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+<div class="paginacion">
+    <span>Mostrando {{ (pagina - 1) * config.POR_PAGINA + 1 }}–{{ [pagina * config.POR_PAGINA, total]|min }} de {{ total }} marcaciones</span>
+    <span class="botones">
+        {% set base = request.args.to_dict() %}
+        {% if pagina > 1 %}{% set _ = base.update({'pagina': pagina - 1}) %}<a class="boton secundario" href="{{ url_for('marcaciones.historial', **base) }}">Anterior</a>{% endif %}
+        {% if pagina < paginas %}{% set _ = base.update({'pagina': pagina + 1}) %}<a class="boton secundario" href="{{ url_for('marcaciones.historial', **base) }}">Siguiente</a>{% endif %}
+    </span>
+</div>
+{% else %}
+<div class="tabla-envoltura"><div class="vacio"><strong>No hay marcaciones con esos filtros</strong>Amplía el rango de fechas o elige otro periodo de corte.</div></div>
+{% endif %}
+
+{% if correcciones %}
+<section class="panel" id="correcciones">
+    <h2>{{ icono('marcaciones') }} Correcciones registradas de {{ colaborador.nombres }}</h2>
+    <div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>N.º</th><th>Registrada</th><th>Acción</th><th>Antes</th><th>Después</th><th>Motivo</th><th>Usuario</th></tr></thead>
+        <tbody>
+        {% for c in correcciones %}
+            {% set antes = c.valor_anterior | from_json if c.valor_anterior else none %}
+            <tr>
+                <td class="codigo">#{{ c.id_correccion }}</td>
+                <td>{{ c.fecha_hora | fechahora }}</td>
+                <td><span class="chip {{ 'mal' if c.accion == 'ANULAR' else ('bien' if c.accion == 'AGREGAR' else 'info') }}">{{ c.accion | capitalize }}</span></td>
+                <td>{% if antes %}{{ antes.fecha | fecha }} {{ antes.hora_marcacion }} {{ antes.tipo_marcacion }}{% else %}—{% endif %}</td>
+                <td>{% if c.accion == 'ANULAR' %}Anulada{% else %}{{ c.fecha | fecha }} {{ c.hora_marcacion }} {{ c.tipo_marcacion }}{% endif %}</td>
+                <td>{{ c.motivo }}</td>
+                <td>{{ c.usuario or '—' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

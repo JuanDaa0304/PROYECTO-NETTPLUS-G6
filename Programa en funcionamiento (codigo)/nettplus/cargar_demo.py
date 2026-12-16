@@ -4,8 +4,8 @@ Uso:  python cargar_demo.py
 (equivale a:  flask --app run demo)
 """
 from app import create_app
-from app.db import get_db
-from app.demo import cargar_archivos_demo, cargar_usuarios_demo
+from app.modelos.base_datos import get_db
+from app.servicios.datos_demo_servicio import cargar_archivos_demo, cargar_usuarios_demo
 
 app = create_app()
 with app.app_context():

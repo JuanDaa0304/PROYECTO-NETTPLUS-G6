@@ -1,0 +1,16 @@
+{#-
+  VISTA · Registro de cargas
+  La controla: importacion_controlador.py -> registro()
+-#}
+{% extends "base.html" %}
+{% block titulo %}Registro de cargas{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Registro de cargas</h1>
+        <p>Cada archivo importado queda registrado con su fecha, usuario y resultado, tenga éxito o no.</p>
+    </div>
+    {% if puede("importar") %}<div class="acciones"><a class="boton" href="{{ url_for('importacion.cargar') }}">Nueva carga</a></div>{% endif %}
+</div>
+{% include "pantallas/importacion/_tabla_cargas.html" with context %}
+{% endblock %}

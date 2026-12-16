@@ -1,0 +1,64 @@
+{#-
+  VISTA · Resumen de nómina
+  La controla: nomina_controlador.py -> resumen()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% from "comunes/componentes.html" import avatar, filtro_periodo %}
+{% block titulo %}Resumen de nómina{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Resumen de nómina</h1>
+        <p>Consolidado del corte <strong>{{ p.nombre }}</strong> por colaborador: días laborados, faltas sin justificar, atrasos, horas extras aprobadas y solicitudes pendientes.</p>
+    </div>
+    <div class="acciones">
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('nomina.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('nomina.exportar', **dict(request.args.to_dict(), formato='pdf')) }}">{{ icono('descargar') }} Exportar a PDF</a>{% endif %}
+    </div>
+</div>
+
+{{ filtro_periodo(p, 'nomina.resumen') }}
+
+{% set pct = ((listos * 100 / filas|length)|round|int) if filas else 0 %}
+<section class="panel listo-nomina revelar">
+    <div class="anillo" style="--pct: {{ pct }}"><span><strong data-contar="{{ pct }}">{{ pct }}</strong>%</span></div>
+    <div>
+        <h2>{% if filas and listos == filas|length %}El corte está listo para nómina{% else %}{{ listos }} de {{ filas|length }} colaboradores listos para nómina{% endif %}</h2>
+        <p class="nota">Un colaborador está listo cuando no tiene solicitudes pendientes ni marcaciones incompletas en el corte.</p>
+        <div class="chips">
+            <span class="chip">{{ icono('calendario') }} {{ tot.dias_evaluados }} días evaluados</span>
+            <span class="chip mal">{{ tot.faltas }} faltas sin justificar</span>
+            <span class="chip alerta">{{ tot.atrasos }} atrasos · {{ tot.min_atraso }} min</span>
+            <span class="chip info">{{ tot.horas_extras }} h extras aprobadas</span>
+            <span class="chip {{ 'alerta' if tot.pendientes else 'bien' }}">{{ tot.pendientes }} solicitudes pendientes</span>
+        </div>
+    </div>
+</section>
+
+{% if filas %}
+<div class="tabla-envoltura revelar">
+<table>
+    <thead><tr><th>Colaborador</th><th>Departamento</th><th class="num">Días evaluados</th><th class="num">Asistidos</th><th class="num">Faltas</th><th class="num">Justificados</th><th class="num">Atrasos</th><th class="num">Min. atraso</th><th class="num">Incompletas</th><th class="num">Horas extras</th><th class="num">Pendientes</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+        <tr>
+            <td><div class="persona">{{ avatar(f.nombres) }}<span>{% if puede('ver_personal') %}<a href="{{ url_for('personal.ficha', id_colaborador=f.id_colaborador, periodo=p.clave) }}">{{ f.nombres }}</a>{% else %}{{ f.nombres }}{% endif %}<small>Código {{ f.id_colaborador }}</small></span></div></td>
+            <td>{{ f.departamento or '—' }}</td>
+            <td class="num">{{ f.t.evaluados }}</td><td class="num">{{ f.t.asistidos }}</td>
+            <td class="num">{% if f.t.faltas %}<span class="estado mal">{{ f.t.faltas }}</span>{% else %}0{% endif %}</td>
+            <td class="num">{{ f.t.justificados }}</td>
+            <td class="num">{{ f.t.atrasos }}</td><td class="num">{{ f.t.min_atraso }}</td>
+            <td class="num">{% if f.t.incompletos %}<span class="estado info">{{ f.t.incompletos }}</span>{% else %}0{% endif %}</td>
+            <td class="num">{{ f.t.horas_extras }}</td>
+            <td class="num">{% if f.t.pendientes %}<span class="estado alerta">{{ f.t.pendientes }}</span>{% else %}0{% endif %}</td>
+            <td><span class="estado {{ 'bien' if f.listo else 'alerta' }}">{{ 'Listo' if f.listo else 'Revisar' }}</span></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="tabla-envoltura"><div class="vacio"><strong>Sin colaboradores en este corte</strong>Carga marcaciones o elige otro periodo.</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,53 @@
+{#-
+  VISTA · Parámetros y feriados
+  La controla: parametros_controlador.py -> editar()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% block titulo %}Parámetros y feriados{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div><h1>Parámetros y feriados</h1><p>Reglas que usa el sistema para calcular atrasos, faltas y alertas. Antes estaban escritas en el código; ahora se cambian aquí y se aplican de inmediato.</p></div>
+</div>
+
+<div class="rejilla-2 ancho-izq">
+<form method="POST" class="panel formulario">
+    {% for grupo, filas in grupos.items() %}
+    <h2 class="grupo-titulo">{{ icono({'Asistencia':'reloj','Seguridad':'candado','Alertas':'alerta'}.get(grupo, 'ajustes')) }} {{ grupo }}</h2>
+    <div class="rejilla-campos">
+    {% for f in filas %}
+        <div class="campo {{ 'campo-ancho' if f.tipo == 'dias' }}">
+            <label for="{{ f.clave }}">{{ f.nombre }}</label>
+            {% if f.tipo == 'hora' %}<input type="time" id="{{ f.clave }}" name="{{ f.clave }}" value="{{ f.valor }}" required>
+            {% elif f.tipo == 'dias' %}
+                {% set elegidos = f.valor.split(',') %}
+                <div class="dias-semana" id="{{ f.clave }}">{% for n, t in dias %}<label class="dia-chip"><input type="checkbox" name="{{ f.clave }}" value="{{ n }}" {{ 'checked' if n|string in elegidos }}><span>{{ t }}</span></label>{% endfor %}</div>
+            {% else %}<input type="number" min="0" id="{{ f.clave }}" name="{{ f.clave }}" value="{{ f.valor }}" required>{% endif %}
+            <small class="ayuda-campo">{{ f.descripcion }}</small>
+        </div>
+    {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="botones barra-guardar"><button class="boton" type="submit">{{ icono('check') }} Guardar parámetros</button></div>
+</form>
+
+<section class="panel">
+    <div class="panel-cabeza"><div><h2>{{ icono('calendario') }} Feriados {{ anio }}</h2><p class="nota">Un feriado no cuenta como falta.</p></div>
+        <form method="GET"><select name="anio" data-auto-enviar aria-label="Año">{% for a in anios %}<option {{ 'selected' if a|int == anio }}>{{ a }}</option>{% endfor %}</select></form></div>
+    <form method="POST" action="{{ url_for('parametros.agregar_feriado') }}" class="form-feriado">
+        <input type="date" name="fecha" required aria-label="Fecha">
+        <input name="descripcion" placeholder="Motivo (p. ej. Fiestas de Loja)" required aria-label="Motivo">
+        <button class="boton" type="submit">{{ icono('mas') }}</button>
+    </form>
+    {% if feriados %}
+    <ul class="lista-feriados">
+    {% for f in feriados %}
+        <li><span class="fecha-chip"><b>{{ f.fecha[8:10] }}</b>{{ ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][f.fecha[5:7]|int - 1] }}</span>
+            <span>{{ f.descripcion }}<small>{{ f.fecha|dia_corto }}</small></span>
+            <form method="POST" action="{{ url_for('parametros.eliminar_feriado', fecha=f.fecha) }}" data-confirmar="¿Eliminar el feriado del {{ f.fecha|fecha }}?"><button class="icono-boton pequeno" type="submit" aria-label="Eliminar">{{ icono('basura') }}</button></form></li>
+    {% endfor %}
+    </ul>
+    {% else %}<div class="vacio pequeno">No hay feriados registrados para {{ anio }}.</div>{% endif %}
+</section>
+</div>
+{% endblock %}

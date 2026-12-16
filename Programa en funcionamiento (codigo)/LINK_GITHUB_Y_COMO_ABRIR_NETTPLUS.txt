@@ -5,7 +5,7 @@ PRIMERA VEZ (solo una vez por computadora)
 ------------------------------------------
 1. Abrir cmd dentro de la carpeta "nettplus"
    (en el explorador, escribir cmd en la barra de dirección y Enter)
-2. python -m venv .venv
+2. py -m venv .venv      (si "py" no funciona: python -m venv .venv)
 3. .venv\Scripts\activate
 4. pip install -r requirements.txt
 
@@ -28,7 +28,7 @@ PARA CERRARLA
 En la ventana negra presionar:  Ctrl + C
 (o cerrar la ventana con la X)
 
-Los datos cargados quedan guardados en data\nettplus.db
+Los datos cargados quedan guardados en datos\nettplus.db
 
 
 OTROS USUARIOS DE PRUEBA
@@ -44,4 +44,16 @@ Si la base está vacía, para crear estos usuarios y cargar datos de prueba:
 
 ARCHIVO DE PRUEBA PARA SUBIR
 ----------------------------
-data\ejemplos\marcaciones_demo_hoja_unica.xlsx
+datos\ejemplos\marcaciones_demo_hoja_unica.xlsx
+
+
+DÓNDE ESTÁ CADA COSA (estructura MVC)
+-------------------------------------
+app\vistas\         Pantallas (HTML)
+app\recursos\       CSS, JavaScript e imágenes
+app\controladores\  Reciben el clic (Python)
+app\servicios\      Reglas y cálculos (Python)
+app\modelos\        Base de datos (SQL)
+datos\             Base de datos y archivos de ejemplo
+docs\              Documentación (SPRINT_4.md, MAPA_DE_PANTALLAS.md)
+pruebas\           Pruebas automáticas (python -m pytest)
