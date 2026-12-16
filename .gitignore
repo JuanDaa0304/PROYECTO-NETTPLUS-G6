@@ -1,0 +1,7 @@
+# Archivos que Python genera solo (caché): no se suben
+__pycache__/
+*.pyc
+
+# Entornos virtuales
+.venv/
+venv/
