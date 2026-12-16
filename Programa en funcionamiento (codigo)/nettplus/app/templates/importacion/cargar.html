@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/iconos.html" import icono %}
+{% block titulo %}Carga de archivos{% endblock %}
+{% block contenido %}
+{% set TIPOS = {
+    'MARCACIONES': ('Marcaciones', 'Sube el «Reporte de Marcaciones» exportado desde Z-BioTime. Se aceptan los dos formatos: una hoja por colaborador o todos en una sola hoja.'),
+    'HORARIOS': ('Horarios y turnos', 'Sube el reporte de horarios de Z-BioTime: horario fijo, rotativo o temporal de cada colaborador con su vigencia. Con él se calcula el atraso de cada persona según su turno.'),
+    'SOLICITUDES': ('Permisos y horas extras', 'Sube el reporte del flujo de aprobación de Z-BioTime: permisos, ausencias, vacaciones y horas extras con su horario, motivo y estado (aprobado, pendiente o rechazado).'),
+} %}
+<div class="encabezado">
+    <div>
+        <h1>Carga de {{ TIPOS[tipo][0]|lower if tipo in TIPOS else 'marcaciones' }}</h1>
+        <p>{{ TIPOS[tipo][1] if tipo in TIPOS else TIPOS['MARCACIONES'][1] }}</p>
+    </div>
+</div>
+
+<nav class="pestanas" aria-label="Tipo de reporte">
+    {% for clave, (texto, _) in TIPOS.items() %}
+    <a href="{{ url_for('importacion.cargar', tipo=clave) }}" class="{{ 'activa' if tipo == clave }}" {{ 'aria-current=page' if tipo == clave }}>{{ texto }}</a>
+    {% endfor %}
+</nav>
+
+<div class="rejilla-2">
+    <section class="panel">
+        <form method="POST" enctype="multipart/form-data" id="form-carga" data-tour="carga">
+            <input type="hidden" name="tipo" value="{{ tipo if tipo in TIPOS else 'MARCACIONES' }}">
+            <input type="hidden" name="accion" value="previsualizar">
+            <div class="zona-carga" id="zona-carga">
+                <div class="zona-icono">{{ icono('excel') }}</div>
+                <h2>Arrastra aquí el archivo de {{ (TIPOS[tipo][0] if tipo in TIPOS else 'Marcaciones')|lower }}</h2>
+                <p>o elígelo desde tu computadora · .xlsx o .xls, hasta 10 MB</p>
+                <label class="boton secundario elegir-archivo" for="archivo">{{ icono('buscar') }} Elegir archivo</label>
+                <input type="file" name="archivo" id="archivo" accept=".xlsx,.xls" required class="oculto-visual">
+                <div class="archivo-elegido" id="archivo-elegido" aria-live="polite"></div>
+                <div class="progreso" id="progreso" hidden><span class="progreso-barra"><i id="progreso-relleno"></i></span><small id="progreso-texto">Subiendo… 0 %</small></div>
+                <button class="boton" type="submit" id="boton-cargar">{{ icono('ojo') }} Revisar archivo</button>
+                <p class="nota-zona">Primero verás una vista previa. No se guarda nada hasta que confirmes.</p>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Qué revisa el sistema</h2>
+        <p class="nota">Cada fila pasa por estos controles antes de guardarse.</p>
+        {% if tipo == 'HORARIOS' %}
+        <ol class="lista-pasos">
+            <li><strong>Formato.</strong> Busca las columnas Id del Empleado, Tipo de Horario, Hora de Inicio, Hora de Fin, Fecha Inicio y Fecha Fin.</li>
+            <li><strong>Campos obligatorios.</strong> Sin código, horas o fecha de inicio la fila no se guarda.</li>
+            <li><strong>Vigencia.</strong> La fecha de fin no puede ser anterior a la de inicio. Vacía significa que el horario sigue vigente.</li>
+            <li><strong>Duplicados.</strong> No se repite un horario con el mismo colaborador, fecha de inicio y hora.</li>
+            <li><strong>Uso.</strong> El parte diario mide el atraso con el horario vigente de cada persona; un turno temporal prevalece sobre el fijo.</li>
+        </ol>
+        {% elif tipo == 'SOLICITUDES' %}
+        <ol class="lista-pasos">
+            <li><strong>Formato.</strong> Busca las columnas Id del Empleado, Tipo de Solicitud, Fecha Inicio, Fecha Fin, Hora Inicio, Hora Fin, Motivo y Estado.</li>
+            <li><strong>Tipo y estado.</strong> Reconoce permiso, ausencia, vacaciones y horas extras; aprobado, pendiente o rechazado.</li>
+            <li><strong>Fechas.</strong> La fecha de fin no puede ser anterior a la de inicio. Las horas extras necesitan hora de inicio y de fin.</li>
+            <li><strong>Cambios de estado.</strong> Si una solicitud que estaba pendiente vuelve aprobada o rechazada, se actualiza su estado.</li>
+            <li><strong>Uso.</strong> Una ausencia, permiso o vacación aprobados dejan el día como «Justificado» en el parte diario.</li>
+        </ol>
+        {% else %}
+        <ol class="lista-pasos">
+            <li><strong>Formato.</strong> Busca las columnas Id del Empleado, Fecha, Hora y Tipo de Marcación.</li>
+            <li><strong>Campos obligatorios.</strong> Si falta uno, la fila queda como incompleta y no se guarda.</li>
+            <li><strong>Duplicados.</strong> No se vuelve a guardar una marcación con el mismo código, fecha y hora.</li>
+            <li><strong>Colaboradores.</strong> Se crean o actualizan con su código, nombre y departamento.</li>
+            <li><strong>Inconsistencias.</strong> Marca los días con entrada sin salida o marcaciones repetidas.</li>
+        </ol>
+        {% endif %}
+    </section>
+</div>
+
+<section class="panel">
+    <h2>Últimas cargas</h2>
+    <p class="nota">El historial completo está en <a href="{{ url_for('importacion.registro') }}">Registro de cargas</a>.</p>
+    {% include "importacion/_tabla_cargas.html" with context %}
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingresar · Asistencia NettPlus</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/isotipo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>try { var t = localStorage.getItem("np-tema"); if (t === "oscuro" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.tema = "oscuro"; } catch (e) {}</script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/nettplus.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animaciones.css') }}">
+</head>
+<body class="pagina-acceso">
+<main class="acceso">
+    <section class="acceso-marca" aria-label="Nettplus">
+        <!-- Fondo animado: aurora con los colores de la marca + red de fibra (partículas) + hilos de fibra ondulando -->
+        <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+        <canvas class="red-fibra" id="red-fibra" aria-hidden="true"></canvas>
+        <svg class="fibras" viewBox="0 0 600 800" preserveAspectRatio="none" aria-hidden="true">
+            <path class="hilo h1" d="M-20 620 C 180 560, 260 700, 620 520" stroke="#73B542" stroke-opacity=".55" stroke-width="2" fill="none"/>
+            <path class="hilo h2" d="M-20 660 C 200 600, 300 740, 620 570" stroke="#FDEA18" stroke-opacity=".6" stroke-width="2" fill="none"/>
+            <path class="hilo h3" d="M-20 700 C 220 640, 330 780, 620 620" stroke="#ffffff" stroke-opacity=".3" stroke-width="2" fill="none"/>
+            <path class="hilo h4" d="M-20 740 C 240 690, 360 800, 620 680" stroke="#73B542" stroke-opacity=".35" stroke-width="2" fill="none"/>
+            <path class="pulso p1" d="M-20 660 C 200 600, 300 740, 620 570" stroke="#FDEA18" stroke-width="3" fill="none"/>
+            <path class="pulso p2" d="M-20 620 C 180 560, 260 700, 620 520" stroke="#B9F18C" stroke-width="3" fill="none"/>
+        </svg>
+        <img class="aparecer a1" src="{{ url_for('static', filename='img/logo_nettplus_negativo.png') }}" alt="Nettplus. The power of fiber">
+        <div>
+            <h2 class="aparecer a2">Asistencia del personal, <span class="resaltado">al día</span> y sin digitar.</h2>
+            <p class="aparecer a3">Carga los reportes de Z-BioTime y el sistema calcula solo los atrasos, faltas, horas y alertas de cada colaborador.</p>
+            <ul class="beneficios aparecer a4">
+                <li><span>✓</span> Atrasos con la tolerancia y el horario de cada persona</li>
+                <li><span>✓</span> Alertas por faltas y marcaciones incompletas</li>
+                <li><span>✓</span> Indicadores y resumen de nómina del corte</li>
+            </ul>
+        </div>
+        <small class="aparecer a5">Sistema de gestión y análisis de asistencia · NetPlus</small>
+    </section>
+
+    <section class="acceso-form">
+        <div class="acceso-caja {{ 'temblor' if error }}" id="acceso-caja">
+            <img class="acceso-iso aparecer a1" src="{{ url_for('static', filename='img/isotipo.png') }}" alt="" aria-hidden="true">
+            <h1 class="aparecer a2">Ingresar</h1>
+            <p class="aparecer a2">Usa la cuenta que te asignó el administrador del sistema.</p>
+            {% include "partials/mensajes.html" %}
+            <form method="POST" id="form-acceso" class="aparecer a3">
+                <div class="campo campo-flotante">
+                    <input id="usuario" name="usuario" autocomplete="username" required autofocus placeholder=" " value="{{ request.form.get('usuario', '') }}">
+                    <label for="usuario">Usuario</label>
+                </div>
+                <div class="campo campo-flotante">
+                    <div class="campo-clave">
+                        <input id="password" name="password" type="password" autocomplete="current-password" required placeholder=" ">
+                        <label for="password">Contraseña</label>
+                        <button type="button" class="ver-clave" id="ver-clave" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+                            <svg class="ojo-abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="ojo-cerrado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                        </button>
+                    </div>
+                    <small class="aviso-mayus" id="aviso-mayus" hidden>Bloq Mayús está activado</small>
+                </div>
+                <button class="boton azul boton-ingresar" type="submit" id="boton-ingresar">
+                    <span class="texto-boton">Ingresar</span><span class="girando" aria-hidden="true"></span>
+                </button>
+            </form>
+            <p class="acceso-ayuda aparecer a4">¿Olvidaste tu contraseña? Pide al administrador que la restablezca desde «Cuentas y roles».</p>
+        </div>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/nettplus.js') }}"></script>
+</body>
+</html>

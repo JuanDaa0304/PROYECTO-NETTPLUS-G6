@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "partials/iconos.html" import icono %}
+{% block titulo %}Permisos y horas extras{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+    <div>
+        <h1>Permisos y horas extras</h1>
+        <p>Solicitudes importadas del flujo de aprobación de Z-BioTime: permisos, ausencias, vacaciones y horas extras, con el estado que dio el líder del área.</p>
+    </div>
+    <div class="acciones">
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('novedades.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
+    </div>
+</div>
+
+<form class="panel filtros" method="GET">
+    <div>
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo">
+            <option value="">Todos</option>
+            {% for clave, texto in tipos %}<option value="{{ clave }}" {{ 'selected' if f.tipo == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="estado">Estado</label>
+        <select id="estado" name="estado">
+            <option value="">Todos</option>
+            {% for clave, texto in estados %}<option value="{{ clave }}" {{ 'selected' if f.estado == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="desde">Desde</label>
+        <input type="date" id="desde" name="desde" value="{{ f.desde }}">
+    </div>
+    <div>
+        <label for="hasta">Hasta</label>
+        <input type="date" id="hasta" name="hasta" value="{{ f.hasta }}">
+    </div>
+    <div>
+        <label for="departamento">Departamento</label>
+        <select id="departamento" name="departamento">
+            {% if not solo_su_area %}<option value="">Todos</option>{% endif %}
+            {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="q">Colaborador</label>
+        <input id="q" name="q" value="{{ f.q }}" placeholder="Código o nombre">
+    </div>
+    <div class="botones">
+        <button class="boton azul" type="submit">{{ icono('buscar') }} Filtrar</button>
+        <a class="boton secundario" href="{{ url_for('novedades.lista') }}">Limpiar</a>
+    </div>
+</form>
+
+<section class="resultado" aria-label="Resumen">
+    <div><span>Solicitudes</span><strong>{{ filas|length }}</strong></div>
+    <div><span>Pendientes de aprobación</span><strong style="color:#7A6A00">{{ pendientes }}</strong></div>
+    <div><span>Horas extras aprobadas</span><strong style="color:var(--verde-oscuro)">{{ '%g'|format(horas_aprobadas) }}</strong></div>
+</section>
+
+{% if filas %}
+<div class="tabla-envoltura">
+<table>
+    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Horario</th><th class="num">Horas</th><th>Motivo</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for n in filas %}
+        <tr>
+            <td class="codigo">{{ n.id_colaborador }}</td>
+            <td>{{ n.nombres }}</td>
+            <td>{{ n.departamento or '—' }}</td>
+            <td>{{ n.tipo_novedad|capitalize }}</td>
+            <td>{{ n.fecha_inicio|fecha }}</td>
+            <td>{{ n.fecha_fin|fecha }}</td>
+            <td>{{ (n.hora_inicio ~ '–' ~ n.hora_fin) if n.hora_inicio and n.hora_fin else 'Día completo' }}</td>
+            <td class="num">{{ '%g'|format(n.horas) if n.horas else '—' }}</td>
+            <td>{{ n.motivo or '—' }}</td>
+            <td><span class="estado {{ {'APROBADO':'bien','PENDIENTE':'alerta','RECHAZADO':'mal'}.get(n.estado_aprobacion, 'info') }}">{{ n.estado_aprobacion|capitalize }}</span></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="tabla-envoltura"><div class="vacio"><strong>No hay solicitudes con esos filtros</strong>Carga el reporte de permisos y horas extras desde «Carga de archivos».</div></div>
+{% endif %}
+{% endblock %}
