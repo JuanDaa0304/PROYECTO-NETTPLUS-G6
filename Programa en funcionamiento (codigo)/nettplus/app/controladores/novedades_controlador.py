@@ -3,6 +3,8 @@
 Direcciones (URL): /novedades/...
 Pantallas (HTML):  vistas/pantallas/novedades/lista.html y vistas/pantallas/novedades/horarios.html
 """
+from datetime import date
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
 from app.modelos.base_datos import get_db
@@ -10,6 +12,7 @@ from app.modelos import colaborador_modelo, horario_modelo, novedad_modelo, turn
 from app.seguridad import departamento_forzado, login_requerido, tiene_permiso
 from app.servicios import exportar_servicio, novedades_servicio, solicitudes_servicio, turnos_servicio
 from app.servicios.asistencia_servicio import formato_fecha
+from app.servicios.periodo_servicio import periodo_anterior, periodo_de
 
 bp = Blueprint("novedades", __name__, url_prefix="/novedades")
 
@@ -56,8 +59,10 @@ def lista():
 
 
 def _personas(db):
-    """Personas activas que el usuario puede elegir en los formularios."""
-    return [c for c in colaborador_modelo.listar(db, "", departamento_forzado()) if c["estado_laboral"] == "ACTIVO"]
+    """Personas que el usuario puede elegir en los formularios: activas o que salieron desde el corte anterior."""
+    desde = periodo_anterior(periodo_de(date.today())[0])[0].isoformat()
+    return [c for c in colaborador_modelo.listar(db, "", departamento_forzado())
+            if c["estado_laboral"] == "ACTIVO" or (c["fecha_salida"] or "") >= desde]
 
 
 def _hacer(accion):

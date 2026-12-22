@@ -87,6 +87,7 @@ Todos están en `app/vistas/pantallas/panel/inicio.html`. Sus datos salen de `in
 | Agregar marcación (Sprint 4) | `marcaciones.corregir` (POST, acción AGREGAR) → `correccion_servicio.registrar_correccion()` | Vuelve a Marcaciones con los mismos filtros |
 | Corregir → Modificar / Anular (Sprint 4) | `marcaciones.corregir` (POST, acción MODIFICAR o ANULAR) | Vuelve a Marcaciones con los mismos filtros |
 | Corregir marcaciones de … (ficha, Sprint 4) | `marcaciones.historial` con el código del colaborador | marcaciones/historial.html |
+| Registrar salida / Reactivar (Sprint 5) | `personal.registrar_salida` / `personal.reactivar` (POST) → `salidas_servicio` | Vuelve a la ficha |
 | Asignar turno (Sprint 5) | `turnos.asignar` (POST) → `turnos_servicio.asignar()` | Vuelve a Horarios y turnos |
 | Cambiar fecha final / Quitar (Sprint 5) | `turnos.terminar` / `turnos.quitar` (POST) | Vuelve a Horarios y turnos |
 | Crear o editar un turno (Sprint 5) | `turnos.guardar` (POST) → `turnos_servicio.guardar_turno()` | Vuelve a Horarios y turnos |

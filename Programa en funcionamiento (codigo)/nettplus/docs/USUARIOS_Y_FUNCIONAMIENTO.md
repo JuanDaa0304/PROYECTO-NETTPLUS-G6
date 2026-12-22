@@ -16,6 +16,7 @@
 | Tolerancia | De 1 a 5 minutos se perdona 3 días por corte; desde el cuarto día es atraso |
 | Almuerzo | Volver más de 5 minutos después de las 15:00 se muestra y genera alerta, pero no suma como atraso |
 | Falta | No marcar en un día de trabajo, sin permiso aprobado. Los feriados no cuentan |
+| Persona que sale | No se elimina. Cuenta normal hasta su último día y después no suma faltas; su historial se conserva |
 | Horas trabajadas | No incluyen el almuerzo |
 | Horas extras | Se proponen desde 30 minutos después de la salida, o si marcó un día sin jornada. Solo cuentan si se aprueban |
 | Alertas | Avisan de faltas, atrasos, marcas incompletas, regresos tarde, turnos sin asistir y solicitudes sin respuesta |
@@ -58,6 +59,7 @@ Lleva el trabajo diario.
 - Crea turnos y los asigna a cualquier persona.
 - Registra y aprueba permisos, vacaciones y horas extras.
 - Marca las novedades como revisadas y escribe notas en la ficha de cada persona.
+- Registra la salida de quien deja la empresa, desde su ficha, y lo reactiva si vuelve.
 - Cierra y reabre el corte.
 
 ### Jefe de área o supervisor (`jefe`)

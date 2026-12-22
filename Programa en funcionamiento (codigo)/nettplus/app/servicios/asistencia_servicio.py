@@ -25,7 +25,7 @@ def minutos_atraso(primera_entrada, hora_inicio=None):
 
 ESTADO_PARTE = {"a_tiempo": "A tiempo", "atraso": "Atraso", "falta": "Sin marcación", "justificado": "Justificado",
                 "incompleto": "Revisar", "feriado": "Feriado", "no_laborable": "No laborable", "sin_datos": "Sin datos",
-                "extra": "Sin jornada"}
+                "extra": "Sin jornada", "fuera": "Fuera de la empresa"}
 
 
 def parte_diario(db, fecha, id_departamento=None):

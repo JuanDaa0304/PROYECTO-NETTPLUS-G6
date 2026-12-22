@@ -3,13 +3,15 @@
 Direcciones (URL): /personal/...
 Pantallas (HTML):  vistas/pantallas/personal/lista.html y vistas/pantallas/personal/ficha.html
 """
+from datetime import date
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
 from app.modelos.base_datos import get_db
-from app.modelos import asistencia_modelo, auditoria_modelo, colaborador_modelo, horario_modelo, nota_modelo, novedad_modelo
+from app.modelos import asistencia_modelo, auditoria_modelo, colaborador_modelo, horario_modelo, nota_modelo, novedad_modelo, salida_modelo
 from app.controladores.filtros_comunes import periodo_y_alcance
 from app.seguridad import departamento_forzado, login_requerido, usuario_actual
-from app.servicios import estadisticas_servicio, exportar_servicio
+from app.servicios import estadisticas_servicio, exportar_servicio, salidas_servicio
 from app.servicios.asistencia_servicio import formato_fecha
 from app.servicios.periodo_servicio import nombre_periodo, periodo_anterior, periodo_de
 from app.servicios.turnos_servicio import texto_dias
@@ -18,7 +20,7 @@ bp = Blueprint("personal", __name__, url_prefix="/personal")
 
 
 def _consulta(db):
-    """Lee los filtros de la pantalla (texto y departamento)."""
+    """Lee los filtros de la pantalla (texto, departamento y estado). Sin elegir estado se ven los activos."""
     texto = request.args.get("q", "").strip()
     depto = request.args.get("departamento", type=int)
     departamentos = colaborador_modelo.departamentos(db)
@@ -26,7 +28,8 @@ def _consulta(db):
     if forzado:
         depto = forzado
         departamentos = [d for d in departamentos if d["id_departamento"] == forzado]
-    return texto, depto, departamentos, forzado
+    estado = {"inactivos": "INACTIVO", "todos": ""}.get(request.args.get("estado"), "ACTIVO")
+    return texto, depto, departamentos, forzado, estado
 
 
 @bp.route("/")
@@ -37,8 +40,8 @@ def lista():
     MANDA A:        personal/lista.html
     """
     db = get_db()
-    texto, depto, departamentos, forzado = _consulta(db)
-    colaboradores = colaborador_modelo.listar(db, texto, depto)
+    texto, depto, departamentos, forzado, estado = _consulta(db)
+    colaboradores = colaborador_modelo.listar(db, texto, depto, estado)
     # Estadísticas de cada persona en el corte de referencia
     ini, fin = estadisticas_servicio.periodo_referencia(db)
     ev = estadisticas_servicio.evaluar(db, ini, fin, depto)
@@ -51,7 +54,7 @@ def lista():
         colaboradores = sorted(colaboradores, key=clave)
     return render_template("pantallas/personal/lista.html", colaboradores=colaboradores, departamentos=departamentos, q=texto,
                            depto=depto, solo_su_area=bool(forzado), stats=stats, periodo=nombre_periodo(ini, fin),
-                           periodo_clave=ini.isoformat(), orden=orden)
+                           periodo_clave=ini.isoformat(), orden=orden, estado=estado)
 
 
 @bp.route("/<id_colaborador>")
@@ -90,7 +93,46 @@ def ficha(id_colaborador):
     return render_template("pantallas/personal/ficha.html", c=colaborador, p=p, datos=datos, t=datos["totales"] if datos else None,
                            anterior=anterior, nombre_anterior=nombre_periodo(a_ini, a_fin), tendencia=tendencia[::-1],
                            semanas=estadisticas_servicio.semanas(p["inicio"], p["fin"]), estados=estadisticas_servicio.ESTADOS, horario=horario,
-                           novedades=novedades, marcaciones=marcaciones, notas=notas, turnos=turnos, texto_dias=texto_dias)
+                           novedades=novedades, marcaciones=marcaciones, notas=notas, turnos=turnos, texto_dias=texto_dias,
+                           salidas=salida_modelo.listar(db, id_colaborador), motivos=salidas_servicio.MOTIVOS, hoy=date.today().isoformat())
+
+
+def _cambiar_salida(id_colaborador, accion):
+    """Ejecuta la acción, muestra los errores de negocio como aviso y vuelve a la ficha."""
+    try:
+        flash(accion(get_db(), session["id_usuario"], departamento_forzado()), "exito")
+    except PermissionError:
+        abort(404)
+    except ValueError as e:
+        get_db().rollback()
+        flash(str(e), "error")
+    return redirect(url_for("personal.ficha", id_colaborador=id_colaborador) + "#salida")
+
+
+@bp.route("/<id_colaborador>/salida", methods=["POST"])
+@login_requerido("gestionar_salidas")
+def registrar_salida(id_colaborador):
+    """SE LLEGA DESDE: «Registrar salida» de la ficha
+    HACE:           guarda el último día de trabajo; no borra a la persona
+    MANDA A:        vuelve a la ficha
+    """
+    def accion(db, id_usuario, alcance):
+        nombre, dia = salidas_servicio.registrar(db, id_usuario, alcance, id_colaborador, request.form)
+        return f"Salida de {nombre} registrada. Cuenta normal hasta el {formato_fecha(dia)} y su historial se conserva."
+    return _cambiar_salida(id_colaborador, accion)
+
+
+@bp.route("/<id_colaborador>/reactivar", methods=["POST"])
+@login_requerido("gestionar_salidas")
+def reactivar(id_colaborador):
+    """SE LLEGA DESDE: «Reactivar» de la ficha
+    HACE:           anota desde qué día vuelve a trabajar
+    MANDA A:        vuelve a la ficha
+    """
+    def accion(db, id_usuario, alcance):
+        nombre, dia = salidas_servicio.reactivar(db, id_usuario, alcance, id_colaborador, request.form.get("fecha_regreso"))
+        return f"{nombre} está activo otra vez desde el {formato_fecha(dia)}."
+    return _cambiar_salida(id_colaborador, accion)
 
 
 @bp.route("/<id_colaborador>/notas", methods=["POST"])
@@ -145,12 +187,12 @@ def exportar():
     MANDA A:        descarga personal.xlsx
     """
     db = get_db()
-    texto, depto, departamentos, _ = _consulta(db)
-    filas = colaborador_modelo.listar(db, texto, depto)
+    texto, depto, departamentos, _, estado = _consulta(db)
+    filas = colaborador_modelo.listar(db, texto, depto, estado)
     ini, fin = estadisticas_servicio.periodo_referencia(db)
     stats = {c["id_colaborador"]: c["totales"] for c in estadisticas_servicio.evaluar(db, ini, fin, depto)["colaboradores"]}
     nombre_depto = next((d["nombre"] for d in departamentos if d["id_departamento"] == depto), "")
-    subtitulo = exportar_servicio.texto_filtros(Departamento=nombre_depto, Búsqueda=texto) + f" · Estadísticas del corte {nombre_periodo(ini, fin)}"
+    subtitulo = exportar_servicio.texto_filtros(Departamento=nombre_depto, Búsqueda=texto, Estado=estado.capitalize()) + f" · Estadísticas del corte {nombre_periodo(ini, fin)}"
     datos = []
     for c in filas:
         t = stats.get(c["id_colaborador"], {})

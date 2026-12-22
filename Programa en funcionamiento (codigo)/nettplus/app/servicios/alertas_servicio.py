@@ -7,7 +7,7 @@ si el usuario la marca como vista no vuelve a contar, salvo que el valor cambie.
 import hashlib
 from datetime import date, timedelta
 
-from app.modelos import alerta_modelo, auditoria_modelo, base_datos, colaborador_modelo, feriado_modelo, importacion_modelo, novedad_modelo
+from app.modelos import alerta_modelo, auditoria_modelo, base_datos, colaborador_modelo, feriado_modelo, importacion_modelo, novedad_modelo, salida_modelo
 from app.servicios import estadisticas_servicio, parametros_servicio
 from app.servicios.periodo_servicio import nombre_periodo
 
@@ -82,6 +82,11 @@ def calcular(db, id_departamento=None, incluir_cargas=True):
         if u_horas and t["horas_extras"] > u_horas:
             agregar("horas_extras", "baja", c, f"{t['horas_extras']:g} horas extras aprobadas",
                     f"Supera el límite configurado de {u_horas} horas en el corte", t["horas_extras"])
+
+    for s in salida_modelo.con_marcas_posteriores(db, id_departamento):
+        agregar("salida", "alta", s, "Marcó después de su salida",
+                f"Salió el {estadisticas_servicio._a_date(s['fecha_salida']).strftime('%d/%m/%Y')} y tiene marcaciones hasta el "
+                f"{estadisticas_servicio._a_date(s['ultima']).strftime('%d/%m/%Y')}: corrige la salida o revisa el reloj", s["dias"])
 
     # Solicitudes pendientes desde hace varios días
     limite = (date.today() - timedelta(days=u_dias)).isoformat()

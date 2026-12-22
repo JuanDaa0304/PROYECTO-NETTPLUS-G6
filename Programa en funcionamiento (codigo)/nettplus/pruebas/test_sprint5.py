@@ -2,14 +2,16 @@
 almuerzo, horas extras, solicitudes, tablero del área, cierre de periodo y respaldos."""
 import os
 import sqlite3
+from datetime import date
 
 import pytest
 
 from conftest import ingresar
 from app import create_app
 from app.configuracion import Config
+from app.modelos import colaborador_modelo
 from app.modelos.base_datos import get_db
-from app.servicios import alertas_servicio, cierre_servicio, horarios_servicio, solicitudes_servicio, turnos_servicio
+from app.servicios import alertas_servicio, cierre_servicio, horarios_servicio, salidas_servicio, solicitudes_servicio, turnos_servicio
 from app.servicios import estadisticas_servicio as est
 from app.servicios.correccion_servicio import registrar_correccion as corregir
 
@@ -326,3 +328,100 @@ def test_el_administrador_abre_todas_las_pantallas(cliente, app):
                         follow_redirects=True).get_data(as_text=True)
     enlaces = set(re.findall(r'<a href="(/[^"]*)" class="[^"]*"\s+(?:aria-current="page"\s+)?data-titulo', html))
     assert len(enlaces) == 19 and all(cliente.get(url).status_code == 200 for url in enlaces), enlaces
+
+
+# ---------- salida de personal ----------
+
+def salir(db, ultimo_dia, codigo="1", alcance=None):
+    return salidas_servicio.registrar(db, RRHH, alcance, codigo, {"fecha_salida": ultimo_dia, "motivo": "Renuncia"})
+
+
+def estados(db, desde, hasta, codigo="1"):
+    ev = est.evaluar(db, desde, hasta, id_colaborador=codigo)["colaboradores"]
+    return {f: d["estado"] for f, d in ev[0]["dias"].items()} if ev else None
+
+
+def test_quien_sale_cuenta_hasta_su_ultimo_dia_y_despues_no_suma_faltas(db):
+    persona(db, "2", "Luis Paz")
+    for f in ("2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16"):
+        marcar(db, f, NORMAL, "2")
+    marcar(db, "2026-10-13", NORMAL)
+    salir(db, "2026-10-14")
+    assert estados(db, "2026-10-13", "2026-10-16") == {"2026-10-13": "a_tiempo", "2026-10-14": "falta",
+                                                      "2026-10-15": "fuera", "2026-10-16": "fuera"}
+    t = est.evaluar(db, "2026-10-13", "2026-10-16", id_colaborador="1")["colaboradores"][0]["totales"]
+    assert (t["evaluados"], t["faltas"]) == (2, 1)
+    assert estados(db, "2026-10-15", "2026-10-16") is None              # ya no aparece en los cortes siguientes
+    assert colaborador_modelo.contar(db) == 1                            # pero su historial sigue ahí
+    assert colaborador_modelo.obtener(db, "1")["estado_laboral"] == "INACTIVO"
+    assert db.execute("SELECT COUNT(*) FROM registros_asistencia WHERE id_colaborador = '1'").fetchone()[0] == 4
+
+
+def test_salida_con_fecha_futura_sigue_activo_hasta_ese_dia(db):
+    salir(db, "2099-01-31")
+    c = colaborador_modelo.obtener(db, "1")
+    assert (c["estado_laboral"], c["fecha_salida"]) == ("ACTIVO", "2099-01-31")
+
+
+def test_reactivar_no_cuenta_los_dias_que_estuvo_fuera(db):
+    persona(db, "2", "Luis Paz")
+    for f in ("2026-10-13", "2026-10-14", "2026-10-15"):
+        marcar(db, f, NORMAL, "2")
+    salir(db, "2026-10-13")
+    with pytest.raises(ValueError, match="posterior"):
+        salidas_servicio.reactivar(db, RRHH, None, "1", "2026-10-13")
+    salidas_servicio.reactivar(db, RRHH, None, "1", "2026-10-15")
+    assert estados(db, "2026-10-13", "2026-10-15") == {"2026-10-13": "falta", "2026-10-14": "fuera", "2026-10-15": "falta"}
+    with pytest.raises(ValueError, match="último regreso"):
+        salir(db, "2026-10-14")
+    assert colaborador_modelo.obtener(db, "1")["estado_laboral"] == "ACTIVO"
+
+
+def test_salida_valida_marcaciones_motivo_y_periodo_cerrado(db):
+    marcar(db, "2026-10-13", NORMAL)
+    with pytest.raises(ValueError, match="marcaciones hasta"):
+        salir(db, "2026-10-12")
+    with pytest.raises(ValueError, match="motivo"):
+        salidas_servicio.registrar(db, RRHH, None, "1", {"fecha_salida": "2026-10-13", "motivo": "x"})
+    with pytest.raises(PermissionError):
+        salir(db, "2026-10-13", alcance=99)
+    cierre_servicio.cerrar(db, date(2026, 9, 21), date(2026, 10, 20), RRHH, "prueba")
+    with pytest.raises(ValueError, match="cerrado"):
+        salir(db, "2026-10-13")
+    assert salir(db, "2026-10-20")[1] == "2026-10-20"
+    with pytest.raises(ValueError, match="ya tiene una salida"):
+        salir(db, "2026-10-25")
+
+
+def test_despues_de_la_salida_no_hay_turnos_solicitudes_ni_correcciones(db):
+    salir(db, "2026-10-14")
+    with pytest.raises(ValueError, match="ya no trabaja"):
+        turnos_servicio.asignar(db, RRHH, None, turno(db, "Sábado"), ["1"], "2026-10-17", "")
+    with pytest.raises(ValueError, match="ya no trabajaba"):
+        solicitudes_servicio.registrar(db, RRHH, None, {"id_colaborador": "1", "tipo": "PERMISO", "motivo": "x", "desde": "2026-10-15"}, True)
+    with pytest.raises(ValueError, match="ya no trabajaba"):
+        corregir(db, RRHH, None, {"accion": "AGREGAR", "motivo": "x", "id_colaborador": "1", "fecha": "2026-10-15", "hora": "08:00", "tipo": "Entrada"})
+
+
+def test_avisa_si_marca_despues_de_salir(db):
+    salir(db, "2026-10-14")
+    marcar(db, "2026-10-16", NORMAL)
+    assert [a["id_colaborador"] for a in alertas_servicio.calcular(db)["alertas"] if a["tipo"] == "salida"] == ["1"]
+
+
+def test_pantalla_de_salida_y_permiso(cliente, app):
+    with app.app_context():
+        persona(get_db())
+    ingresar(cliente)
+    r = cliente.post("/personal/1/salida", data={"fecha_salida": "2026-10-14", "motivo": "Renuncia"}, follow_redirects=True).get_data(as_text=True)
+    assert "Salida de Ana Ruiz registrada" in r and "Reactivar" in r
+    assert "Ana Ruiz" not in cliente.get("/personal/").get_data(as_text=True)
+    assert "Ana Ruiz" in cliente.get("/personal/?estado=inactivos").get_data(as_text=True)
+    assert "Ana Ruiz" in cliente.get("/personal/?estado=todos").get_data(as_text=True)
+    with app.app_context():
+        db = get_db()
+        db.execute("DELETE FROM rol_permiso WHERE codigo = 'gestionar_salidas'")
+        db.commit()
+    assert cliente.post("/personal/1/reactivar", data={"fecha_regreso": "2026-10-20"}).status_code in (302, 403)
+    with app.app_context():
+        assert get_db().execute("SELECT fecha_regreso FROM salidas_colaborador").fetchone()[0] is None

@@ -1,5 +1,14 @@
 """MODELO · Colaboradores y departamentos."""
 
+# El estado laboral se deduce de las salidas registradas: activo hasta su último día, inactivo desde el siguiente
+FUERA = ("EXISTS (SELECT 1 FROM salidas_colaborador s WHERE s.id_colaborador = c.id_colaborador AND s.fecha_salida < {desde} "
+         "AND (s.fecha_regreso IS NULL OR s.fecha_regreso > {hasta}))")
+FUERA_HOY = FUERA.format(desde="date('now', 'localtime')", hasta="date('now', 'localtime')")
+DATOS = ("c.id_colaborador, c.nombres, c.id_departamento, c.id_cargo, "
+         f"CASE WHEN c.estado_laboral = 'ACTIVO' AND NOT {FUERA_HOY} THEN 'ACTIVO' ELSE 'INACTIVO' END AS estado_laboral, "
+         "(SELECT s.fecha_salida FROM salidas_colaborador s WHERE s.id_colaborador = c.id_colaborador AND s.fecha_regreso IS NULL) AS fecha_salida, "
+         "d.nombre AS departamento")
+
 
 def guardar_departamento(db, id_departamento, nombre):
     """Crea el departamento o actualiza su nombre."""
@@ -26,9 +35,9 @@ def departamentos(db):
     return db.execute("SELECT * FROM departamentos ORDER BY nombre").fetchall()
 
 
-def listar(db, texto="", id_departamento=None):
-    """Colaboradores filtrados (pantalla Personal)."""
-    sql = ("SELECT c.*, d.nombre AS departamento, "
+def listar(db, texto="", id_departamento=None, estado=""):
+    """Colaboradores filtrados (pantalla Personal). estado: ACTIVO, INACTIVO o vacío (todos)."""
+    sql = (f"SELECT {DATOS}, "
            "  (SELECT COUNT(*) FROM marcaciones_vigentes r WHERE r.id_colaborador = c.id_colaborador) AS marcaciones, "
            "  (SELECT MAX(fecha) FROM marcaciones_vigentes r WHERE r.id_colaborador = c.id_colaborador) AS ultima_fecha "
            "FROM colaboradores c LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento WHERE 1 = 1")
@@ -39,6 +48,9 @@ def listar(db, texto="", id_departamento=None):
     if id_departamento:
         sql += " AND c.id_departamento = ?"
         params.append(id_departamento)
+    if estado:
+        sql = f"SELECT * FROM ({sql}) c WHERE c.estado_laboral = ?"
+        params.append(estado)
     sql += " ORDER BY c.nombres"
     return db.execute(sql, params).fetchall()
 
@@ -46,7 +58,7 @@ def listar(db, texto="", id_departamento=None):
 def obtener(db, id_colaborador):
     """Un colaborador por su código."""
     return db.execute(
-        "SELECT c.*, d.nombre AS departamento FROM colaboradores c "
+        f"SELECT {DATOS} FROM colaboradores c "
         "LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento WHERE c.id_colaborador = ?",
         (id_colaborador,),
     ).fetchone()
@@ -54,7 +66,7 @@ def obtener(db, id_colaborador):
 
 def contar(db):
     """Cuántos colaboradores activos hay."""
-    return db.execute("SELECT COUNT(*) FROM colaboradores WHERE estado_laboral = 'ACTIVO'").fetchone()[0]
+    return db.execute(f"SELECT COUNT(*) FROM colaboradores c WHERE c.estado_laboral = 'ACTIVO' AND NOT {FUERA_HOY}").fetchone()[0]
 
 
 def buscar_rapido(db, q, id_departamento=None):
@@ -68,11 +80,12 @@ def buscar_rapido(db, q, id_departamento=None):
     return db.execute(sql + " ORDER BY c.nombres LIMIT 8", params).fetchall()
 
 
-def activos(db, id_departamento=None, id_colaborador=None):
-    """Colaboradores activos que se van a evaluar (estadísticas). `id_colaborador`: un código o una lista."""
+def activos(db, desde, hasta, id_departamento=None, id_colaborador=None):
+    """Quienes trabajaron al menos un día del rango (estadísticas). `id_colaborador`: un código o una lista."""
     sql = ("SELECT c.id_colaborador, c.nombres, c.id_departamento, d.nombre AS departamento FROM colaboradores c "
-           "LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento WHERE c.estado_laboral = 'ACTIVO'")
-    params = []
+           "LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento WHERE c.estado_laboral = 'ACTIVO' "
+           f"AND NOT {FUERA.format(desde='?', hasta='?')}")
+    params = [desde, hasta]
     if id_departamento:
         sql += " AND c.id_departamento = ?"; params.append(id_departamento)
     if id_colaborador:

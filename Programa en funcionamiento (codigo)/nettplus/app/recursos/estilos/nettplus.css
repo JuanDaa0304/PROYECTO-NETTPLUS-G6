@@ -799,6 +799,10 @@ a.kpi:hover { transform: translateY(-4px); box-shadow: var(--sombra-alta); borde
 .ficha-horario { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
 .ficha-horario svg { width: 16px; height: 16px; color: var(--verde-oscuro); }
 .ficha-cabeza .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+/* Filtros con varios campos: los botones pasan a otra línea si no caben */
+.filtros-varios { display: flex; flex-wrap: wrap; }
+.filtros-varios > div { flex: 1 1 170px; }
+.filtros-varios > .botones { flex: 0 0 auto; }
 .filtros-compactos { grid-template-columns: repeat(auto-fit, minmax(220px, 280px)); }
 .calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .cal-dia-nombre { font-size: 12px; font-weight: 700; color: var(--texto-suave); text-align: center; padding-bottom: 2px; }
@@ -815,6 +819,7 @@ a.kpi:hover { transform: translateY(-4px); box-shadow: var(--sombra-alta); borde
 .est-incompleto { background: #DCE2FA; color: #2E4A9E; box-shadow: inset 0 0 0 2px #5B74C9; }
 .est-feriado { background: repeating-linear-gradient(45deg, var(--suave), var(--suave) 4px, var(--linea) 4px, var(--linea) 6px); color: var(--texto-suave); }
 .est-no_laborable { background: var(--suave); color: var(--texto-suave); opacity: .7; }
+.est-fuera { background: repeating-linear-gradient(135deg, var(--linea) 0 3px, transparent 3px 8px); color: var(--texto-suave); opacity: .7; }
 .est-sin_datos { background: transparent; color: var(--texto-suave); box-shadow: inset 0 0 0 1px var(--linea); }
 [data-tema="oscuro"] .est-atraso { background: #4A4214; color: #F5DF5A; }
 [data-tema="oscuro"] .est-falta { background: #5A2622; color: #FFB4AA; }

@@ -10,7 +10,7 @@ general en los días laborables. Los feriados y los días sin marcaciones cargad
 from collections import defaultdict
 from datetime import date, timedelta
 
-from app.modelos import asistencia_modelo, colaborador_modelo, horario_modelo, novedad_modelo
+from app.modelos import asistencia_modelo, colaborador_modelo, horario_modelo, novedad_modelo, salida_modelo
 from app.servicios import parametros_servicio
 from app.servicios.periodo_servicio import nombre_periodo, periodo_anterior, periodo_de
 
@@ -24,6 +24,7 @@ ESTADOS = {
     "no_laborable": ("No laborable", "neutro"),
     "sin_datos": ("Sin datos cargados", "vacio"),
     "extra": ("Asistió sin jornada", "info"),
+    "fuera": ("Fuera de la empresa", "vacio"),
 }
 EVALUADOS = ("a_tiempo", "atraso", "falta", "justificado", "incompleto")
 ETIQUETA_NOVEDAD = {"PERMISO": "Permiso", "AUSENCIA": "Ausencia", "VACACIONES": "Vacaciones", "HORAS EXTRAS": "Horas extras"}
@@ -209,7 +210,7 @@ def _inicio_conteo(dia, modo):
 
 
 def evaluar(db, desde, hasta, id_departamento=None, id_colaborador=None):
-    """Evalúa a los colaboradores activos en el rango. `id_colaborador` puede ser un código o una lista.
+    """Evalúa a quienes trabajaron en el rango (quien salió, solo hasta su último día). `id_colaborador` puede ser un código o una lista.
     Devuelve un diccionario con:
        fechas: [fecha_iso], tipo_dia: {fecha: 'laborable'|'feriado'|'no_laborable'|'sin_datos'},
        feriados: {fecha: descripcion}, colaboradores: [ {datos, dias: {fecha: celda}, totales} ]"""
@@ -244,7 +245,7 @@ def evaluar(db, desde, hasta, id_departamento=None, id_colaborador=None):
             tipo_dia[f] = "laborable"
 
     # PASO 2 · Traer los datos de la base: colaboradores, marcaciones, horarios y solicitudes
-    colaboradores = colaborador_modelo.activos(db, id_departamento, id_colaborador)
+    colaboradores = colaborador_modelo.activos(db, desde.isoformat(), hasta.isoformat(), id_departamento, id_colaborador)
     ids = [c["id_colaborador"] for c in colaboradores]
     if not ids:
         return {"desde": desde, "hasta": hasta, "fechas": fechas, "tipo_dia": tipo_dia, "feriados": feriados,
@@ -259,6 +260,11 @@ def evaluar(db, desde, hasta, id_departamento=None, id_colaborador=None):
     horarios = defaultdict(list)
     for h in horario_modelo.del_rango(db, ids, previo.isoformat(), hasta.isoformat()):
         horarios[h["id_colaborador"]].append(h)
+
+    # Días en que la persona ya no trabajaba en la empresa
+    salidas = defaultdict(list)
+    for s in salida_modelo.de_personas(db, ids):
+        salidas[s["id_colaborador"]].append(s)
 
     # Novedades (permisos, ausencias, vacaciones) y horas extras
     novedades = defaultdict(list)
@@ -288,6 +294,11 @@ def evaluar(db, desde, hasta, id_departamento=None, id_colaborador=None):
              "regresos_tarde": 0, "min_regreso": 0, "dias_extra": 0, "turnos_faltados": 0, "extras_por_decidir": 0.0}
         for d, f in todas:
             del_dia = marcas.get((idc, f), [])
+            if any(s["fecha_salida"] < f and (s["fecha_regreso"] is None or f < s["fecha_regreso"]) for s in salidas[idc]):
+                if d >= desde:   # no se evalúa: no suma faltas, atrasos ni horas
+                    dias[f] = {"estado": "fuera", "detalle": "Marcó después de su salida" if del_dia else "", "marcas": len(del_dia),
+                               "horario": "Sin jornada"}
+                continue
             vigentes = [h for h in horarios[idc] if h["fecha_inicio_vigencia"] <= f
                         and (h["fecha_fin_vigencia"] is None or h["fecha_fin_vigencia"] >= f)]
             principal, adicionales = (None, []) if f in feriados else \

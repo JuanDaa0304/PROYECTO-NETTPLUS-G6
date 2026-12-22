@@ -2,7 +2,7 @@
 import sqlite3
 
 from app.modelos import auditoria_modelo, colaborador_modelo, novedad_modelo
-from app.servicios import cierre_servicio, turnos_servicio
+from app.servicios import cierre_servicio, salidas_servicio, turnos_servicio
 from app.servicios import estadisticas_servicio
 from app.servicios.novedades_servicio import CATALOGO_TIPOS, _horas
 
@@ -39,6 +39,8 @@ def registrar(db, id_usuario, alcance, datos, puede_aprobar):
     if tipo == "HORAS EXTRAS" and (not h_ini or hasta != desde):
         raise ValueError("Las horas extras necesitan hora de inicio y de fin, y se registran un día a la vez.")
     cierre_servicio.exigir_abierto(db, desde, hasta)
+    for dia in (desde, hasta):
+        salidas_servicio.exigir_en_la_empresa(db, c["id_colaborador"], c["nombres"], dia)
     estado = "APROBADO" if puede_aprobar and datos.get("aprobada") == "1" else "PENDIENTE"
     if novedad_modelo.se_cruza(db, c["id_colaborador"], tipo, desde, hasta, h_ini, h_fin):
         raise ValueError(f"{c['nombres']} ya tiene una solicitud de {TIPOS[tipo].lower()} en esas fechas.")

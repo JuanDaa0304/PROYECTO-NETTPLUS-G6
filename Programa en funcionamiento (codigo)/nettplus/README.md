@@ -139,6 +139,7 @@ nettplus/
 │   │       turnos_servicio.py            Reglas de los turnos
 │   │       solicitudes_servicio.py       Registrar y aprobar permisos y horas extras
 │   │       cierre_servicio.py            Cerrar y reabrir el corte
+│   │       salidas_servicio.py           Salida y regreso de personal
 │   │       respaldos_servicio.py         Copias de seguridad
 │   │
 │   └── modelos/                   M · BASE DE DATOS (SQL)
@@ -154,6 +155,7 @@ nettplus/
 │           nota_modelo.py                Notas internas de la ficha
 │           novedad_modelo.py             Permisos, ausencias, vacaciones y horas extras
 │           parametro_modelo.py           Parámetros de negocio
+│           salida_modelo.py             Salidas de personal
 │           turno_modelo.py              Catálogo de turnos
 │           cierre_modelo.py             Cierres de periodo
 │           respaldo_modelo.py           Copia de la base

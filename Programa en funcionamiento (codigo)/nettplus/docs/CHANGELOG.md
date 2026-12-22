@@ -4,6 +4,7 @@
 
 - Turnos asignados a mano, tolerancia por días, regreso del almuerzo, horas sin almuerzo y horas extras con aprobación.
 - Mi área, registro y aprobación de solicitudes, novedades revisadas (SCRUM-44) y cierre de periodo (SCRUM-43).
+- Salida de personal: último día, motivo y reactivación, sin eliminar a nadie. Permiso nuevo `gestionar_salidas`.
 - Respaldos y preparación para HTTPS (parte de SCRUM-45). PDF también en Marcaciones y en Permisos y horas extras.
 - Se retiran `sistema_controlador.py` y `proximamente.html`: ya no hay opciones pendientes en el menú.
 - Detalle en [SPRINT_5.md](SPRINT_5.md).

@@ -12,7 +12,7 @@
     <div class="ficha-datos">
         <h1>{{ c.nombres }}</h1>
         <p>Código <strong>{{ c.id_colaborador }}</strong> · {{ c.departamento or 'Sin departamento' }} ·
-           <span class="estado {{ 'bien' if c.estado_laboral == 'ACTIVO' else 'mal' }}">{{ c.estado_laboral|capitalize }}</span></p>
+           <span class="estado {{ 'bien' if c.estado_laboral == 'ACTIVO' else 'mal' }}">{{ c.estado_laboral|capitalize }}</span>{% if c.fecha_salida %} <small>{{ 'hasta el' if c.estado_laboral == 'ACTIVO' else 'salió el' }} {{ c.fecha_salida|fecha }}</small>{% endif %}</p>
         <p class="ficha-horario">{{ icono('horarios') }}
             {% if horario %}Horario {{ horario.tipo_horario|lower }} {{ horario.hora_inicio }}–{{ horario.hora_fin }} (desde {{ horario.fecha_inicio_vigencia|fecha }}{% if horario.fecha_fin_vigencia %} hasta {{ horario.fecha_fin_vigencia|fecha }}{% endif %})
             {% else %}Horario general: se usa la hora general {{ param.hora_entrada_defecto }}{% endif %} · tolerancia {{ param.tolerancia_minutos }} min</p>
@@ -69,7 +69,7 @@
             {% endfor %}{% endfor %}
         </div>
         <div class="leyenda leyenda-cal">
-            {% for clave in ['a_tiempo','atraso','falta','justificado','incompleto','extra','feriado','sin_datos'] %}<span><i class="cuadro est-{{ clave }}"></i>{{ estados[clave][0] }}</span>{% endfor %}
+            {% for clave in ['a_tiempo','atraso','falta','justificado','incompleto','extra','feriado','sin_datos'] + (['fuera'] if salidas else []) %}<span><i class="cuadro est-{{ clave }}"></i>{{ estados[clave][0] }}</span>{% endfor %}
         </div>
     </section>
 
@@ -140,6 +140,37 @@
         {% else %}<div class="vacio pequeno">Todavía no hay notas.</div>{% endif %}
     </section>
 </div>
+
+{% if salidas or puede('gestionar_salidas') %}
+<section class="panel revelar" id="salida">
+    <div class="panel-cabeza"><div><h2>{{ icono('personal') }} Salida de la empresa</h2><p class="nota">No se borra a la persona: cuenta normal hasta su último día y se conservan su historial y sus nóminas.</p></div></div>
+    {% if salidas %}
+    <ul class="lista-simple">
+    {% for s in salidas %}
+        <li><span class="estado {{ 'info' if s.fecha_regreso else 'mal' }}">{{ 'Volvió' if s.fecha_regreso else 'Salida' }}</span>
+            <div><strong>Último día: {{ s.fecha_salida|fecha }}{% if s.fecha_regreso %} · volvió el {{ s.fecha_regreso|fecha }}{% endif %}</strong>
+            <small>{{ s.motivo }} · Registró {{ s.usuario or '—' }}{% if s.reactivo %} · Reactivó {{ s.reactivo }}{% endif %}</small></div></li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+    {% if puede('gestionar_salidas') %}
+        {% if c.fecha_salida %}
+        <form class="filtros filtros-varios" method="POST" action="{{ url_for('personal.reactivar', id_colaborador=c.id_colaborador) }}" data-confirmar="¿Reactivar a {{ c.nombres }}?">
+            <div><label for="fecha_regreso">Trabaja otra vez desde</label><input id="fecha_regreso" name="fecha_regreso" type="date" required></div>
+            <div class="botones"><button class="boton secundario" type="submit">Reactivar</button></div>
+        </form>
+        <p class="nota">Si la salida se registró por error, elige el día siguiente a su último día. Si tenía una cuenta en el sistema, desactívala en «Cuentas y roles».</p>
+        {% else %}
+        <form class="filtros filtros-varios" method="POST" action="{{ url_for('personal.registrar_salida', id_colaborador=c.id_colaborador) }}" data-confirmar="¿Registrar la salida de {{ c.nombres }}?">
+            <div><label for="fecha_salida">Último día de trabajo</label><input id="fecha_salida" name="fecha_salida" type="date" value="{{ hoy }}" required></div>
+            <div><label for="motivo">Motivo</label><select id="motivo" name="motivo" required><option value="">Elegir…</option>{% for m in motivos %}<option>{{ m }}</option>{% endfor %}</select></div>
+            <div><label for="detalle">Detalle (opcional)</label><input id="detalle" name="detalle" maxlength="300"></div>
+            <div class="botones"><button class="boton secundario" type="submit">Registrar salida</button></div>
+        </form>
+        {% endif %}
+    {% endif %}
+</section>
+{% endif %}
 
 {% if marcaciones %}
 <details class="panel desplegable-seccion revelar">

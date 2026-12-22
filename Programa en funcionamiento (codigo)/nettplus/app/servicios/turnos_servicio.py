@@ -7,7 +7,7 @@ import re
 import sqlite3
 from datetime import date
 
-from app.modelos import auditoria_modelo, colaborador_modelo, horario_modelo, turno_modelo
+from app.modelos import auditoria_modelo, colaborador_modelo, horario_modelo, salida_modelo, turno_modelo
 from app.servicios import cierre_servicio
 
 DIAS = [(1, "Lun"), (2, "Mar"), (3, "Mié"), (4, "Jue"), (5, "Vie"), (6, "Sáb"), (7, "Dom")]
@@ -81,6 +81,9 @@ def asignar(db, id_usuario, alcance, id_turno, personas, desde, hasta):
         if c is None or (alcance is not None and c["id_departamento"] != alcance):
             db.rollback()
             raise PermissionError("Colaborador fuera del alcance autorizado.")
+        if salida_modelo.esta_fuera(db, codigo, desde):
+            db.rollback()
+            raise ValueError(f"{c['nombres']} ya no trabaja en la empresa en esa fecha.")
         if horario_modelo.choca_con_turno(db, codigo, turno, desde, hasta):
             repetidos.append(c["nombres"])
             continue

@@ -215,6 +215,21 @@ CREATE TABLE IF NOT EXISTS cierres_periodo (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_cierre_vigente ON cierres_periodo(fecha_inicio) WHERE estado = 'CERRADO';
 
+-- Personal que deja la empresa (y si vuelve). Está fuera desde el día siguiente a fecha_salida hasta el
+-- día anterior a fecha_regreso. No se borra al colaborador: se conservan su historial y sus nóminas.
+CREATE TABLE IF NOT EXISTS salidas_colaborador (
+    id_salida      INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_colaborador TEXT NOT NULL REFERENCES colaboradores(id_colaborador),
+    fecha_salida   TEXT NOT NULL,                   -- último día de trabajo
+    motivo         TEXT NOT NULL,
+    id_usuario     INTEGER REFERENCES usuarios(id_usuario),
+    registrado_el  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    fecha_regreso  TEXT,                            -- NULL = no ha vuelto
+    reactivado_por INTEGER REFERENCES usuarios(id_usuario),
+    reactivado_el  TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_salida_abierta ON salidas_colaborador(id_colaborador) WHERE fecha_regreso IS NULL;
+
 CREATE INDEX IF NOT EXISTS ix_horario_colab ON horarios(id_colaborador, fecha_inicio_vigencia);
 CREATE INDEX IF NOT EXISTS ix_novedad_colab ON novedades(id_colaborador, fecha_inicio, fecha_fin);
 CREATE INDEX IF NOT EXISTS ix_registro_fecha ON registros_asistencia(fecha);
@@ -241,6 +256,8 @@ PERMISOS = [
     ("importar", "Cargar archivos", "Importación", "Subir reportes de marcaciones, horarios y solicitudes"),
     ("ver_cargas", "Ver registro de cargas", "Importación", "Consultar las cargas realizadas y sus incidencias"),
     ("ver_personal", "Ver personal", "Consultas", "Lista de colaboradores y su ficha con estadísticas"),
+    ("gestionar_salidas", "Registrar salidas de personal", "Consultas",
+     "Registrar el último día de quien deja la empresa y reactivarlo si vuelve"),
     ("ver_marcaciones", "Ver marcaciones", "Consultas", "Historial de marcaciones"),
     ("corregir_marcaciones", "Corregir marcaciones", "Consultas",
      "Agregar, modificar o anular marcaciones con un motivo; la marcación original se conserva (RF-05-5)"),
@@ -430,11 +447,12 @@ PERMISOS_NUEVOS_POR_SPRINT = [
 ]
 # Sprint 5 y reunión con NetPlus: {id del rol: permisos}
 PERMISOS_SPRINT5 = {
-    1: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades", "revisar_novedades", "cerrar_periodo"],
+    1: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades", "revisar_novedades", "cerrar_periodo",
+        "gestionar_salidas"],
     2: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades"],
     4: ["ver_mi_area", "cerrar_periodo"],
     5: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades", "revisar_novedades",
-        "cerrar_periodo", "administrar_respaldos"],
+        "cerrar_periodo", "administrar_respaldos", "gestionar_salidas"],
 }
 PERMISOS_NUEVOS_POR_SPRINT += [(f"_sprint5_{rol}_{codigo}", rol, codigo)
                                for rol, codigos in PERMISOS_SPRINT5.items() for codigo in codigos]
