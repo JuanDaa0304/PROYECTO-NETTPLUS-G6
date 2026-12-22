@@ -201,6 +201,42 @@
     /* ================= SELECTS QUE SE ENVÍAN SOLOS ================= */
     $$("select[data-auto-enviar]").forEach(function (s) { s.addEventListener("change", function () { s.form.submit(); }); });
 
+    /* ================= FILTROS QUE SE APLICAN SOLOS =================
+       Listas: al elegir. Fechas y texto: tras una pausa corta. Enter: de inmediato. */
+    $$("form.filtros").forEach(function (form) {
+        if (form.method !== "get") return;
+        var espera, clave = "nettplus-foco:" + location.pathname;
+        function enviar(campo) {
+            clearTimeout(espera);
+            try { if (campo.id && campo.type === "text") sessionStorage.setItem(clave, campo.id); } catch (e) { }
+            form.submit();
+        }
+        function enviarLuego(campo) { clearTimeout(espera); espera = setTimeout(function () { enviar(campo); }, 700); }
+        $$("select, input", form).forEach(function (campo) {
+            if (campo.type === "hidden" || campo.hasAttribute("data-auto-enviar")) return;
+            if (campo.tagName === "SELECT") { campo.addEventListener("change", function () {
+                // Un periodo de corte reemplaza a las fechas elegidas a mano
+                if (campo.name === "periodo" && campo.value) $$("input[type=date]", form).forEach(function (f) { f.value = ""; });
+                enviar(campo);
+            }); return; }
+            campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); enviar(campo); } });
+            if (campo.type !== "date") { campo.addEventListener("input", function () { enviarLuego(campo); }); return; }
+            campo.addEventListener("change", function () {
+                if (campo.value && campo.value < "2000") return;   // año a medio escribir
+                var periodo = $("[name=periodo]", form), desde = $("[name=desde]", form), hasta = $("[name=hasta]", form);
+                if (periodo) periodo.value = "";
+                if (desde && hasta && desde.value && hasta.value && desde.value > hasta.value) (campo === desde ? hasta : desde).value = "";
+                enviarLuego(campo);
+            });
+        });
+        // Después de buscar, el cursor vuelve al texto para seguir escribiendo
+        try {
+            var id = sessionStorage.getItem(clave), campo = id && document.getElementById(id);
+            sessionStorage.removeItem(clave);
+            if (campo && form.contains(campo)) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); }
+        } catch (e) { }
+    });
+
     /* ================= CONFIRMACIONES ================= */
     $$("form[data-confirmar]").forEach(function (f) {
         f.addEventListener("submit", function (e) { if (!window.confirm(f.dataset.confirmar)) e.preventDefault(); });

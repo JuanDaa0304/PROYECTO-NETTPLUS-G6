@@ -97,7 +97,7 @@ Todos están en `app/vistas/pantallas/panel/inicio.html`. Sus datos salen de `in
 | Aprobar / Rechazar horas extras (Sprint 5) | `area.decidir_extra` (POST) → `solicitudes_servicio.decidir_extra()` | Vuelve a Horas extras |
 | Cerrar / Reabrir periodo (Sprint 5) | `cierre.cerrar` / `cierre.reabrir` (POST) → `cierre_servicio` | Vuelve a Cierre de periodo |
 | Crear respaldo ahora (Sprint 5) | `respaldos.crear` (POST) → `respaldos_servicio.crear()` | Vuelve a Respaldos |
-| Buscar o Filtrar en una lista | la misma función de la lista, con los filtros en la URL | La misma pantalla |
+| Cambiar un filtro en una lista (se aplica solo) | la misma función de la lista, con los filtros en la URL | La misma pantalla |
 
 ## Ejemplo completo para explicar
 

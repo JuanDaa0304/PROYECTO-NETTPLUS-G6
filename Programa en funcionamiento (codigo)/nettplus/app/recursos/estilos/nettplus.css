@@ -410,9 +410,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ver-clave:hover { color: var(--azul); background: var(--azul-tinte); }
 .ver-clave:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
 .ver-clave svg { width: 20px; height: 20px; }
-.ver-clave .ojo-cerrado { display: none; }
-.ver-clave.visible .ojo-abierto { display: none; }
-.ver-clave.visible .ojo-cerrado { display: block; }
+/* oculta = ojo cerrado; visible = ojo abierto */
+.ver-clave .ojo-abierto { display: none; }
+.ver-clave.visible .ojo-abierto { display: block; }
+.ver-clave.visible .ojo-cerrado { display: none; }
 
 /* ========== PESTAÑAS DE CARGA (Sprint 3) ========== */
 

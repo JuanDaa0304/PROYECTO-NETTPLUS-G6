@@ -41,7 +41,7 @@
     <div><label for="departamento">Departamento</label><select id="departamento" name="departamento">{% if not solo_su_area %}<option value="">Todos</option>{% endif %}
         {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}</select></div>
     <div><label for="q">Colaborador</label><input id="q" name="q" value="{{ q }}" placeholder="Código o nombre"></div>
-    <div class="botones"><button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button><a class="boton secundario" href="{{ url_for('novedades.horarios') }}">Limpiar</a></div>
+    <div class="botones"><noscript><button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button></noscript><a class="boton secundario" href="{{ url_for('novedades.horarios') }}">Limpiar</a></div>
 </form>
 {% if filas %}
 <div class="tabla-envoltura"><table>

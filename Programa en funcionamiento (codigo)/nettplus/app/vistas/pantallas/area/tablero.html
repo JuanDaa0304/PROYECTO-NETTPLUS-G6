@@ -19,7 +19,7 @@
     <div><label for="fecha">Fecha</label><input type="date" id="fecha" name="fecha" value="{{ dia.isoformat() }}"></div>
     {% if not forzado %}<div><label for="departamento">Departamento</label><select id="departamento" name="departamento"><option value="">Todos</option>
         {% for d in departamentos %}<option value="{{ d.id_departamento }}" {{ 'selected' if depto == d.id_departamento }}>{{ d.nombre }}</option>{% endfor %}</select></div>{% endif %}
-    <div class="botones"><button class="boton azul" type="submit">Ver día</button></div>
+    <noscript><div class="botones"><button class="boton azul" type="submit">Ver día</button></div></noscript>
 </form>
 {% if resumen.feriado %}<div class="mensaje info-aviso">{{ icono('calendario') }} Es feriado ({{ resumen.feriado }}).</div>{% endif %}
 <section class="resultado" aria-label="Resumen del día">

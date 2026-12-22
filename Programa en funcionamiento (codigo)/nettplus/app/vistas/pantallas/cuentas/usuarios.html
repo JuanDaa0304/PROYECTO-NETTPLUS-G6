@@ -17,7 +17,7 @@
     <div><label for="q">Usuario o nombre</label><input id="q" name="q" value="{{ q }}"></div>
     <div><label for="rol">Rol</label><select id="rol" name="rol"><option value="">Todos</option>{% for r in roles %}<option value="{{ r.id_rol }}" {{ 'selected' if rol == r.id_rol }}>{{ r.nombre }}</option>{% endfor %}</select></div>
     <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option><option value="ACTIVA" {{ 'selected' if estado == 'ACTIVA' }}>Activas</option><option value="INACTIVA" {{ 'selected' if estado == 'INACTIVA' }}>Desactivadas</option></select></div>
-    <div class="botones"><button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button><a class="boton secundario" href="{{ url_for('cuentas.usuarios') }}">Limpiar</a></div>
+    <div class="botones"><noscript><button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button></noscript><a class="boton secundario" href="{{ url_for('cuentas.usuarios') }}">Limpiar</a></div>
 </form>
 
 <div class="tabla-envoltura revelar">

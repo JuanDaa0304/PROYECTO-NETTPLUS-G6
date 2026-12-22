@@ -31,7 +31,7 @@
             {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
         </select>
     </div>
-    <div class="botones"><button class="boton azul" type="submit">Ver parte</button></div>
+    <noscript><div class="botones"><button class="boton azul" type="submit">Ver parte</button></div></noscript>
 </form>
 
 {% if resumen.feriado %}<div class="mensaje info-aviso">{{ icono('calendario') }} {{ fecha|fecha }} es feriado ({{ resumen.feriado }}): quien no marcó no cuenta como falta.</div>
