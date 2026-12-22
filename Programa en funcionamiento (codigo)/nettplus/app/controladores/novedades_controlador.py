@@ -36,9 +36,9 @@ def _consulta_novedades(db):
     depto, departamentos, solo = _alcance(db)
     a = request.args
     filtros = {"q": a.get("q", "").strip(), "tipo": a.get("tipo", ""), "estado": a.get("estado", ""),
-               "desde": a.get("desde", ""), "hasta": a.get("hasta", "")}
+               "desde": a.get("desde", ""), "hasta": a.get("hasta", ""), "revision": a.get("revision", "")}
     filas = novedad_modelo.listar(db, filtros["q"], depto, filtros["tipo"], filtros["estado"],
-                                filtros["desde"] or None, filtros["hasta"] or None)
+                                filtros["desde"] or None, filtros["hasta"] or None, filtros["revision"])
     return filas, filtros, depto, departamentos, solo
 
 
@@ -107,14 +107,19 @@ def decidir(id_novedad):
 @bp.route("/revisar", methods=["POST"])
 @login_requerido("revisar_novedades")
 def revisar():
-    """SE LLEGA DESDE: «Revisar» o «Marcar … como revisadas»
+    """SE LLEGA DESDE: «Revisar» o «Marcar … como revisadas» (lista, ficha y parte diario)
     HACE:           marca las novedades como revisadas (RF-04-4)
-    MANDA A:        vuelve a la lista
+    MANDA A:        vuelve a la pantalla desde donde se marcó
     """
     def accion():
         n = solicitudes_servicio.revisar(get_db(), session["id_usuario"], departamento_forzado(), request.form.getlist("id", type=int))
         flash(f"{n} novedad(es) marcadas como revisadas." if n else "No había novedades que marcar.", "exito" if n else "aviso")
-    return _hacer(accion)
+    respuesta, f = _hacer(accion), request.form
+    if f.get("volver") == "ficha" and f.get("id_colaborador"):
+        return redirect(url_for("personal.ficha", id_colaborador=f["id_colaborador"], periodo=f.get("periodo") or None))
+    if f.get("volver") == "parte":
+        return redirect(url_for("informes.parte_diario", fecha=f.get("fecha") or None, departamento=f.get("departamento") or None))
+    return respuesta
 
 
 @bp.route("/exportar")
@@ -128,6 +133,7 @@ def exportar():
     filas, filtros, depto, departamentos, _ = _consulta_novedades(db)
     nombre_depto = next((d["nombre"] for d in departamentos if d["id_departamento"] == depto), "")
     subtitulo = exportar_servicio.texto_filtros(Tipo=filtros["tipo"].capitalize(), Estado=filtros["estado"].capitalize(),
+                                               Revisión=filtros["revision"].capitalize(),
                                                Departamento=nombre_depto, Colaborador=filtros["q"],
                                                Desde=formato_fecha(filtros["desde"]) if filtros["desde"] else "",
                                                Hasta=formato_fecha(filtros["hasta"]) if filtros["hasta"] else "")

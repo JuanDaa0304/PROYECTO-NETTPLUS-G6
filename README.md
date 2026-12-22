@@ -26,7 +26,7 @@ python cargar_demo.py      # solo la primera vez: usuarios y datos de prueba
 python run.py
 ```
 
-Abrir http://127.0.0.1:5000 y entrar con `admin` / `admin123`. Pruebas: `python -m pytest` (101 pruebas).
+Abrir http://127.0.0.1:5000 y entrar con `admin` / `admin123`. Pruebas: `python -m pytest` (102 pruebas).
 
 ## Estado
 

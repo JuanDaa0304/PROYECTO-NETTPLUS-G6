@@ -32,7 +32,7 @@
     </div><button class="boton">Registrar solicitud</button>
 </form></details>
 {% endif %}
-<form class="panel filtros" method="GET">
+<form class="panel filtros filtros-varios" method="GET">
     <div>
         <label for="tipo">Tipo</label>
         <select id="tipo" name="tipo">
@@ -45,6 +45,14 @@
         <select id="estado" name="estado">
             <option value="">Todos</option>
             {% for clave, texto in estados %}<option value="{{ clave }}" {{ 'selected' if f.estado == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="revision">Revisión</label>
+        <select id="revision" name="revision">
+            <option value="">Todas</option>
+            <option value="SIN REVISAR" {{ 'selected' if f.revision == 'SIN REVISAR' }}>Sin revisar</option>
+            <option value="REVISADA" {{ 'selected' if f.revision == 'REVISADA' }}>Revisada</option>
         </select>
     </div>
     <div>

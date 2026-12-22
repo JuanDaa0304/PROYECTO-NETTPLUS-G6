@@ -425,3 +425,26 @@ def test_pantalla_de_salida_y_permiso(cliente, app):
     assert cliente.post("/personal/1/reactivar", data={"fecha_regreso": "2026-10-20"}).status_code in (302, 403)
     with app.app_context():
         assert get_db().execute("SELECT fecha_regreso FROM salidas_colaborador").fetchone()[0] is None
+
+
+def test_revisar_desde_la_ficha_y_el_parte_y_filtrar_por_revision(cliente, app):
+    with app.app_context():
+        base = get_db()
+        persona(base)
+        persona(base, "2", "Luis Paz")
+        marcar(base, "2026-10-13", NORMAL, "2")
+        for codigo in ("1", "2"):
+            solicitudes_servicio.registrar(base, RRHH, None, {"id_colaborador": codigo, "tipo": "PERMISO", "motivo": "Médico",
+                                                              "desde": "2026-10-13", "aprobada": "1"}, True)
+        ids = {f["id_colaborador"]: f["id_novedad"] for f in base.execute("SELECT * FROM novedades")}
+    ingresar(cliente)
+    ver = lambda url: cliente.get(url).get_data(as_text=True)
+    assert "Marcar como revisada" in ver("/informes/parte-diario?fecha=2026-10-13")
+    assert "Marcar como revisada" in ver("/personal/1?periodo=2026-09-21")
+    r = cliente.post("/novedades/revisar", data={"id": ids["1"], "volver": "ficha", "id_colaborador": "1", "periodo": "2026-09-21"})
+    assert r.location.startswith("/personal/1")
+    assert "Marcar como revisada" not in ver("/personal/1?periodo=2026-09-21")
+    assert "<td>Ana Ruiz</td>" in ver("/novedades/?revision=REVISADA") and "<td>Luis Paz</td>" not in ver("/novedades/?revision=REVISADA")
+    r = cliente.post("/novedades/revisar", data={"id": ids["2"], "volver": "parte", "fecha": "2026-10-13"})
+    assert "/informes/parte-diario" in r.location
+    assert "Marcar como revisada" not in ver("/informes/parte-diario?fecha=2026-10-13")

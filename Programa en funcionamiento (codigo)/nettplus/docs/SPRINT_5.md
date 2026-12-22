@@ -12,7 +12,7 @@
 | Horas extras | Se detecta el tiempo después de la salida (mínimo 30 min) y los días sin jornada; solo cuentan si se aprueban | `area_controlador.py` → `extras()`, `solicitudes_servicio.py` |
 | Permisos a mano | Registrar, aprobar y rechazar solicitudes | `novedades_controlador.py`, `solicitudes_servicio.py` |
 | Personal que sale (RF-02-2) | No se elimina: se registra su último día y el motivo. Hasta ese día cuenta normal; después no suma faltas ni alertas y ya no aparece en los cortes siguientes. Se conservan su historial y sus nóminas, y se puede reactivar | `personal_controlador.py` → `registrar_salida()`, `reactivar()`; `salidas_servicio.py`, `salida_modelo.py` |
-| SCRUM-44 (RF-04-4) | Marcar novedades como revisadas | `novedades_controlador.py` → `revisar()` |
+| SCRUM-44 (RF-04-4) | Marcar novedades como revisadas desde la lista, la ficha y el parte diario, y filtrar por revisión | `novedades_controlador.py` → `revisar()` |
 | SCRUM-43 (RF-04-2, RF-04-3) | Cierre de periodo: guarda la nómina y bloquea cargas, correcciones, turnos y solicitudes. Se reabre con motivo | `cierre_controlador.py`, `cierre_servicio.py`, `cierre_modelo.py` |
 | SCRUM-45 (RNF-03, 05, 06) | Respaldo diario automático y manual. Código listo para HTTPS (`publicar.py`). **Falta el servidor** | `respaldos_controlador.py`, `respaldos_servicio.py`, `respaldo_modelo.py` |
 
@@ -49,7 +49,7 @@ permisos nuevos se entregan una vez a los roles base.
 
 ## Pruebas
 
-`python -m pytest`: 101 pruebas (28 nuevas en `pruebas/test_sprint5.py`).
+`python -m pytest`: 102 pruebas (29 nuevas en `pruebas/test_sprint5.py`).
 
 ## Por confirmar con NetPlus
 

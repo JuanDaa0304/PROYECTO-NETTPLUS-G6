@@ -113,7 +113,8 @@
         <ul class="lista-simple">
         {% for n in novedades %}
             <li><span class="estado {{ {'APROBADO':'bien','PENDIENTE':'alerta','RECHAZADO':'mal'}[n.estado_aprobacion] }}">{{ n.estado_aprobacion|capitalize }}</span>
-                <div><strong>{{ n.tipo_novedad|capitalize }}</strong><small>{{ n.fecha_inicio|fecha }}{% if n.fecha_fin != n.fecha_inicio %} al {{ n.fecha_fin|fecha }}{% endif %}{% if n.hora_inicio %} · {{ n.hora_inicio }}–{{ n.hora_fin }}{% endif %}{% if n.horas %} · {{ n.horas }} h{% endif %}{% if n.motivo %} · {{ n.motivo }}{% endif %}</small></div></li>
+                <div><strong>{{ n.tipo_novedad|capitalize }}</strong><small>{{ n.fecha_inicio|fecha }}{% if n.fecha_fin != n.fecha_inicio %} al {{ n.fecha_fin|fecha }}{% endif %}{% if n.hora_inicio %} · {{ n.hora_inicio }}–{{ n.hora_fin }}{% endif %}{% if n.horas %} · {{ n.horas }} h{% endif %}{% if n.motivo %} · {{ n.motivo }}{% endif %}{% if n.estado_revision == 'REVISADA' %} · Revisada{% endif %}</small>
+                {% if n.estado_revision != 'REVISADA' and n.estado_aprobacion != 'PENDIENTE' and puede('revisar_novedades') %}<form method="POST" action="{{ url_for('novedades.revisar') }}"><input type="hidden" name="id" value="{{ n.id_novedad }}"><input type="hidden" name="volver" value="ficha"><input type="hidden" name="id_colaborador" value="{{ c.id_colaborador }}"><input type="hidden" name="periodo" value="{{ p.clave }}"><button class="enlace-boton">Marcar como revisada</button></form>{% endif %}</div></li>
         {% endfor %}
         </ul>
         {% else %}<div class="vacio pequeno">Sin solicitudes en el corte.</div>{% endif %}

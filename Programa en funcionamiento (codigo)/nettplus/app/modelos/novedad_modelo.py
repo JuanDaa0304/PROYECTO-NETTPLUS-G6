@@ -26,7 +26,7 @@ def actualizar_estado(db, id_novedad, estado, id_importacion):
                (estado, id_importacion, id_novedad))
 
 
-def listar(db, texto="", id_departamento=None, tipo="", estado="", desde=None, hasta=None):
+def listar(db, texto="", id_departamento=None, tipo="", estado="", desde=None, hasta=None, revision=""):
     """Solicitudes filtradas (pantalla Permisos y horas extras)."""
     sql = ("SELECT n.*, c.nombres, d.nombre AS departamento FROM novedades n "
            "JOIN colaboradores c ON c.id_colaborador = n.id_colaborador "
@@ -44,6 +44,8 @@ def listar(db, texto="", id_departamento=None, tipo="", estado="", desde=None, h
         sql += " AND n.fecha_fin >= ?"; params.append(desde)
     if hasta:
         sql += " AND n.fecha_inicio <= ?"; params.append(hasta)
+    if revision:
+        sql += " AND n.estado_revision = ?"; params.append(revision)
     sql += " ORDER BY n.fecha_inicio DESC, c.nombres"
     return db.execute(sql, params).fetchall()
 

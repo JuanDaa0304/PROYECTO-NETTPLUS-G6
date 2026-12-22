@@ -61,7 +61,7 @@
             <td>{{ f.ultima_salida or '—' }}</td>
             <td class="num">{{ f.marcaciones }}</td>
             <td class="num">{{ (f.atraso ~ ' min') if f.atraso else '—' }}</td>
-            <td class="nota-celda">{{ [f.novedad, f.detalle]|select|join(' · ') or '—' }}</td>
+            <td class="nota-celda">{{ [f.novedad, f.detalle]|select|join(' · ') or '—' }}{% if f.solicitud and f.solicitud.por_revisar and puede('revisar_novedades') %}<form method="POST" action="{{ url_for('novedades.revisar') }}"><input type="hidden" name="id" value="{{ f.solicitud.id }}"><input type="hidden" name="volver" value="parte"><input type="hidden" name="fecha" value="{{ fecha }}"><input type="hidden" name="departamento" value="{{ depto or '' }}"><button class="enlace-boton">Marcar como revisada</button></form>{% endif %}</td>
             <td><span class="estado {{ {'A tiempo':'bien','Atraso':'alerta','Sin marcación':'mal','Revisar':'info','Justificado':'bien','Feriado':'neutro','No laborable':'neutro','Sin datos':'neutro'}.get(f.estado, 'info') }}">{{ f.estado }}</span></td>
         </tr>
     {% endfor %}

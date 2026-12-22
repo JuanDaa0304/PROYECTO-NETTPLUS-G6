@@ -131,7 +131,9 @@ def evaluar_dia(marcas, principal, adicionales, novedad, tolerancia, minimo_extr
              "extra": None, "detalle": "",
              "horario": " + ".join(j["texto"] for j in [principal] + adicionales) if principal else "Sin jornada",
              "novedad": (f"{ETIQUETA_NOVEDAD.get(novedad['tipo_novedad'], novedad['tipo_novedad'])} "
-                         f"({novedad['estado_aprobacion'].lower()})") if novedad else ""}
+                         f"({novedad['estado_aprobacion'].lower()})") if novedad else "",
+             "solicitud": {"id": novedad["id_novedad"], "por_revisar": novedad["estado_aprobacion"] != "PENDIENTE"
+                           and novedad["estado_revision"] == "SIN REVISAR"} if novedad else None}
     if not marcas:
         celda["estado"] = "justificado" if aprobada else "falta"
         celda["turnos_faltados"] = 0 if aprobada else len(adicionales)

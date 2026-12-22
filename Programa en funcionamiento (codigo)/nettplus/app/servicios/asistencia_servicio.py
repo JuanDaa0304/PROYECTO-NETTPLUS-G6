@@ -48,7 +48,7 @@ def parte_diario(db, fecha, id_departamento=None):
                         "primera_entrada": d.get("entrada"), "ultima_salida": d.get("salida"), "marcaciones": d["marcas"],
                         "atraso": d.get("atraso") or 0, "regreso": d.get("regreso"), "regreso_tarde": d.get("regreso_tarde") or 0,
                         "horas": d.get("horas"), "extra": d.get("extra"), "estado": ESTADO_PARTE[e], "clave": e,
-                        "horario": d["horario"], "novedad": d.get("novedad") or "", "detalle": d.get("detalle") or ""})
+                        "horario": d["horario"], "novedad": d.get("novedad") or "", "solicitud": d.get("solicitud"), "detalle": d.get("detalle") or ""})
     return detalle, resumen
 
 
