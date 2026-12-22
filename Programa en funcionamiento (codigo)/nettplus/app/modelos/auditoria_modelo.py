@@ -55,3 +55,9 @@ def contar_rechazados_7_dias(db):
     """Accesos rechazados en los últimos 7 días."""
     return db.execute("SELECT COUNT(*) FROM eventos_auditoria WHERE accion = 'ACCESO_RECHAZADO' "
                       "AND fecha_hora >= date('now', '-7 day')").fetchone()[0]
+
+
+def ultimo_cambio(db):
+    """Id del último evento que cambió datos (sin contar ingresos ni descargas). Lo usan las alertas."""
+    return db.execute("SELECT COALESCE(MAX(id_evento), 0) FROM eventos_auditoria WHERE accion NOT IN "
+                      "('INICIO_SESION', 'CIERRE_SESION', 'ACCESO_RECHAZADO', 'EXPORTACION', 'EXPORTACION_PDF')").fetchone()[0]

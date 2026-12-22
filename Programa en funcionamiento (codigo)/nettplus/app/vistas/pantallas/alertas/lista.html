@@ -11,7 +11,7 @@
     <div>
         <h1>Alertas</h1>
         <p>Se calculan solas con los datos del corte <strong>{{ datos.periodo }}</strong> y los límites de «Parámetros y feriados»:
-           {{ param.alerta_faltas }} faltas, {{ param.alerta_atrasos }} atrasos, {{ param.alerta_incompletas }} días incompletos,
+           {{ param.alerta_faltas }} faltas, {{ param.alerta_atrasos }} atrasos, {{ param.alerta_incompletas }} días incompletos, {{ param.alerta_almuerzo }} regresos tarde del almuerzo,
            más de {{ param.alerta_horas_extras }} horas extras y solicitudes pendientes por más de {{ param.alerta_dias_pendiente }} días.</p>
     </div>
     {% if datos.nuevas %}
@@ -22,7 +22,7 @@
 </div>
 
 <nav class="pestanas pestanas-chip" aria-label="Tipo de alerta">
-    {% set tipos = [('', 'Todas', datos.alertas|length), ('faltas', 'Faltas', conteo.get('faltas', 0)), ('atrasos', 'Atrasos', conteo.get('atrasos', 0)), ('incompletas', 'Incompletas', conteo.get('incompletas', 0)), ('horas_extras', 'Horas extras', conteo.get('horas_extras', 0)), ('pendiente', 'Pendientes', conteo.get('pendiente', 0)), ('carga', 'Cargas', conteo.get('carga', 0))] %}
+    {% set tipos = [('', 'Todas', datos.alertas|length), ('faltas', 'Faltas', conteo.get('faltas', 0)), ('atrasos', 'Atrasos', conteo.get('atrasos', 0)), ('incompletas', 'Incompletas', conteo.get('incompletas', 0)), ('almuerzo', 'Almuerzo', conteo.get('almuerzo', 0)), ('turnos', 'Turnos', conteo.get('turnos', 0)), ('sin_jornada', 'Sin jornada', conteo.get('sin_jornada', 0)), ('horas_extras', 'Horas extras', conteo.get('horas_extras', 0)), ('pendiente', 'Pendientes', conteo.get('pendiente', 0)), ('carga', 'Cargas', conteo.get('carga', 0))] %}
     {% for clave, texto, n in tipos if n or clave == '' %}
     <a href="{{ url_for('alertas.lista', tipo=clave) if clave else url_for('alertas.lista') }}" class="{{ 'activa' if tipo == clave }}">{{ texto }} <span class="contador">{{ n }}</span></a>
     {% endfor %}

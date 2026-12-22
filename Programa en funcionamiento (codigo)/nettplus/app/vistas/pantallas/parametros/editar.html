@@ -19,6 +19,7 @@
         <div class="campo {{ 'campo-ancho' if f.tipo == 'dias' }}">
             <label for="{{ f.clave }}">{{ f.nombre }}</label>
             {% if f.tipo == 'hora' %}<input type="time" id="{{ f.clave }}" name="{{ f.clave }}" value="{{ f.valor }}" required>
+            {% elif f.tipo == 'opcion' %}<select id="{{ f.clave }}" name="{{ f.clave }}">{% for v, t in opciones[f.clave] %}<option value="{{ v }}" {{ 'selected' if v == f.valor }}>{{ t }}</option>{% endfor %}</select>
             {% elif f.tipo == 'dias' %}
                 {% set elegidos = f.valor.split(',') %}
                 <div class="dias-semana" id="{{ f.clave }}">{% for n, t in dias %}<label class="dia-chip"><input type="checkbox" name="{{ f.clave }}" value="{{ n }}" {{ 'checked' if n|string in elegidos }}><span>{{ t }}</span></label>{% endfor %}</div>

@@ -55,9 +55,10 @@ def exportar_parte():
                  f"atrasos {resumen['atrasos']}, sin marcación {resumen['ausentes']}, justificados {resumen['justificados']}, "
                  f"por revisar {resumen['observados']}")
     datos = [(f["id_colaborador"], f["nombres"], f["departamento"] or "", f["horario"], f["primera_entrada"] or "",
-              f["ultima_salida"] or "", f["marcaciones"], f["atraso"] or 0, f["novedad"], f["estado"]) for f in detalle]
-    encabezados = ["Código", "Colaborador", "Departamento", "Horario", "Entrada", "Salida", "Marcaciones",
-                   "Atraso (min)", "Novedad", "Estado"]
+              f["regreso"] or "", f["ultima_salida"] or "", f["marcaciones"], f["atraso"] or 0, f["regreso_tarde"],
+              f["horas"], " · ".join(x for x in (f["novedad"], f["detalle"]) if x), f["estado"]) for f in detalle]
+    encabezados = ["Código", "Colaborador", "Departamento", "Horario", "Entrada", "Regreso almuerzo", "Salida",
+                   "Marcaciones", "Atraso (min)", "Regreso tarde (min)", "Horas", "Novedad", "Estado"]
     # Sprint 4 · SCRUM-40: Excel por defecto, PDF con ?formato=pdf
     return exportar_servicio.enviar_reporte(db, "Parte diario", subtitulo, encabezados, datos,
                                             nombre_base=f"parte_diario_{fecha}", detalle=subtitulo,

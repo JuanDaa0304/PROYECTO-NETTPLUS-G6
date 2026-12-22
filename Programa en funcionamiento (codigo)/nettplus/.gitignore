@@ -5,3 +5,4 @@ venv/
 datos/*.db
 datos/tmp/
 .pytest_cache/
+datos/respaldos/

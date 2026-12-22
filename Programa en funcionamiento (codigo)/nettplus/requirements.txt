@@ -4,3 +4,4 @@ openpyxl>=3.1
 xlrd>=2.0      # solo para archivos .xls antiguos
 pytest>=8.0    # pruebas unitarias
 reportlab>=4.0  # Sprint 4: reportes en PDF (SCRUM-40)
+waitress>=3.0   # Sprint 5: servidor para publicar (publicar.py)

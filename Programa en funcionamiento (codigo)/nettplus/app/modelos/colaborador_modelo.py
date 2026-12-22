@@ -69,14 +69,15 @@ def buscar_rapido(db, q, id_departamento=None):
 
 
 def activos(db, id_departamento=None, id_colaborador=None):
-    """Colaboradores activos que se van a evaluar (estadísticas)."""
+    """Colaboradores activos que se van a evaluar (estadísticas). `id_colaborador`: un código o una lista."""
     sql = ("SELECT c.id_colaborador, c.nombres, c.id_departamento, d.nombre AS departamento FROM colaboradores c "
            "LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento WHERE c.estado_laboral = 'ACTIVO'")
     params = []
     if id_departamento:
         sql += " AND c.id_departamento = ?"; params.append(id_departamento)
     if id_colaborador:
-        sql += " AND c.id_colaborador = ?"; params.append(id_colaborador)
+        codigos = [id_colaborador] if isinstance(id_colaborador, str) else list(id_colaborador)
+        sql += f" AND c.id_colaborador IN ({','.join('?' * len(codigos))})"; params += codigos
     return db.execute(sql + " ORDER BY c.nombres", params).fetchall()
 
 

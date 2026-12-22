@@ -1,7 +1,7 @@
 """SERVICIO · Parte diario y cálculo del atraso (RF-04-1, RN-10)."""
 from datetime import date, datetime
 
-from app.modelos import asistencia_modelo, colaborador_modelo, horario_modelo, importacion_modelo, novedad_modelo
+from app.modelos import asistencia_modelo, colaborador_modelo, importacion_modelo
 from app.servicios import parametros_servicio
 from app.servicios.periodo_servicio import periodo_de
 
@@ -23,54 +23,32 @@ def minutos_atraso(primera_entrada, hora_inicio=None):
     return diferencia if diferencia > parametros_servicio.entero("tolerancia_minutos") else 0
 
 
-ETIQUETA_NOVEDAD = {"PERMISO": "Permiso", "AUSENCIA": "Ausencia", "VACACIONES": "Vacaciones"}
+ESTADO_PARTE = {"a_tiempo": "A tiempo", "atraso": "Atraso", "falta": "Sin marcación", "justificado": "Justificado",
+                "incompleto": "Revisar", "feriado": "Feriado", "no_laborable": "No laborable", "sin_datos": "Sin datos",
+                "extra": "Sin jornada"}
 
 
 def parte_diario(db, fecha, id_departamento=None):
-    """Estado de cada colaborador en una fecha (a tiempo, atraso, sin marcación...) y los totales del día."""
-    filas = asistencia_modelo.marcaciones_del_dia(db, fecha, id_departamento)
-    horarios = horario_modelo.vigentes_del_dia(db, fecha)
-    novedades = novedad_modelo.del_dia(db, fecha)
+    """RF-04-1. Usa el mismo cálculo que los indicadores (estadisticas_servicio), así siempre coinciden."""
+    from app.servicios import estadisticas_servicio
+    ev = estadisticas_servicio.evaluar(db, fecha, fecha, id_departamento)
+    resumen = {"presentes": 0, "ausentes": 0, "atrasos": 0, "observados": 0, "justificados": 0, "regresos": 0,
+               "feriado": ev["feriados"].get(fecha),
+               "laborable": date.fromisoformat(fecha).isoweekday() in parametros_servicio.dias_laborables()}
     detalle = []
-    resumen = {"presentes": 0, "ausentes": 0, "atrasos": 0, "observados": 0, "justificados": 0}
-    feriado = parametros_servicio.feriados(fecha, fecha).get(fecha)
-    laborable = date.fromisoformat(fecha).isoweekday() in parametros_servicio.dias_laborables()
-    resumen["feriado"] = feriado
-    resumen["laborable"] = laborable
-    for f in filas:
-        horario = horarios.get(f["id_colaborador"])
-        novedad = novedades.get(f["id_colaborador"])
-        aprobada = novedad is not None and novedad["estado_aprobacion"] == "APROBADO"
-        atraso = minutos_atraso(f["primera_entrada"], horario["hora_inicio"] if horario else None)
-        if f["marcaciones"] == 0 and (feriado or not laborable):
-            estado = "Feriado" if feriado else "No laborable"
-        elif f["marcaciones"] == 0:
-            if aprobada:  # RF-01-9: ausencia, permiso o vacaciones aprobados
-                estado = "Justificado"
-                resumen["justificados"] += 1
-            else:
-                estado = "Sin marcación"
-                resumen["ausentes"] += 1
-        elif f["marcaciones"] % 2 == 1:
-            estado = "Revisar"
-            resumen["observados"] += 1
-            resumen["presentes"] += 1
-        elif atraso and aprobada and novedad["tipo_novedad"] == "PERMISO":
-            estado = "Justificado"  # llegó tarde con permiso aprobado
-            resumen["justificados"] += 1
-            resumen["presentes"] += 1
-        elif atraso:
-            estado = "Atraso"
-            resumen["atrasos"] += 1
-            resumen["presentes"] += 1
-        else:
-            estado = "A tiempo"
-            resumen["presentes"] += 1
-        texto_horario = (f"{horario['hora_inicio']}–{horario['hora_fin']} · {horario['tipo_horario'].capitalize()}"
-                         if horario else f"{parametros_servicio.texto('hora_entrada_defecto')} · General")
-        texto_novedad = (f"{ETIQUETA_NOVEDAD.get(novedad['tipo_novedad'], novedad['tipo_novedad'].capitalize())} "
-                         f"({novedad['estado_aprobacion'].lower()})" if novedad else "")
-        detalle.append({**dict(f), "atraso": atraso, "estado": estado, "horario": texto_horario, "novedad": texto_novedad})
+    for c in sorted(ev["colaboradores"], key=lambda x: (x["departamento"] or "", x["nombres"])):
+        d = c["dias"][fecha]
+        e = d["estado"]
+        resumen["presentes"] += 1 if d["marcas"] else 0
+        resumen["regresos"] += 1 if d.get("regreso_tarde") else 0
+        clave = {"falta": "ausentes", "atraso": "atrasos", "incompleto": "observados", "justificado": "justificados"}.get(e)
+        if clave:
+            resumen[clave] += 1
+        detalle.append({"id_colaborador": c["id_colaborador"], "nombres": c["nombres"], "departamento": c["departamento"],
+                        "primera_entrada": d.get("entrada"), "ultima_salida": d.get("salida"), "marcaciones": d["marcas"],
+                        "atraso": d.get("atraso") or 0, "regreso": d.get("regreso"), "regreso_tarde": d.get("regreso_tarde") or 0,
+                        "horas": d.get("horas"), "extra": d.get("extra"), "estado": ESTADO_PARTE[e], "clave": e,
+                        "horario": d["horario"], "novedad": d.get("novedad") or "", "detalle": d.get("detalle") or ""})
     return detalle, resumen
 
 

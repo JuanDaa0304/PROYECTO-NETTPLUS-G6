@@ -13,11 +13,13 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from app.modelos.base_datos import get_db
 from app.modelos import asistencia_modelo, colaborador_modelo, correccion_modelo
 from app.seguridad import csrf_valido, departamento_forzado, login_requerido, tiene_permiso
-from app.servicios import correccion_servicio, exportar_servicio
+from app.servicios import correccion_servicio, estadisticas_servicio, exportar_servicio
 from app.servicios.asistencia_servicio import formato_fecha
 from app.servicios.periodo_servicio import a_fecha, periodo_de, ultimos_periodos
 
 bp = Blueprint("marcaciones", __name__, url_prefix="/marcaciones")
+
+MAXIMO_PDF = 3000  # más filas harían un PDF de cientos de páginas
 
 
 def _filtros(db):
@@ -70,6 +72,7 @@ def historial():
         paginas=max((total + por_pagina - 1) // por_pagina, 1), desde=f["desde"], hasta=f["hasta"], q=f["q"],
         depto=f["depto"], periodo=f["periodo"], periodos=ultimos_periodos(), error=f["error"],
         departamentos=f["departamentos"], colaborador=colaborador, correcciones=correcciones,
+        atrasos=estadisticas_servicio.atrasos_por_marcacion(db, filas),
     )
 
 
@@ -83,16 +86,21 @@ def exportar():
     db = get_db()
     f = _filtros(db)
     filas, total = asistencia_modelo.historial(db, f["desde"] or None, f["hasta"] or None, f["depto"], f["q"], 1_000_000, 0)
+    if exportar_servicio.formato_pedido() == exportar_servicio.FORMATO_PDF and total > MAXIMO_PDF:
+        flash(f"Son {total} marcaciones: para PDF filtra hasta {MAXIMO_PDF} (por corte, área o persona) o usa Excel.", "aviso")
+        return redirect(url_for("marcaciones.historial", **{k: v for k, v in request.args.items() if k != "formato"}))
+    atrasos = estadisticas_servicio.atrasos_por_marcacion(db, filas)
     nombre_depto = next((d["nombre"] for d in f["departamentos"] if d["id_departamento"] == f["depto"]), "")
     subtitulo = exportar_servicio.texto_filtros(
         Desde=formato_fecha(f["desde"]) if f["desde"] else "", Hasta=formato_fecha(f["hasta"]) if f["hasta"] else "",
         Departamento=nombre_depto, Colaborador=f["q"])
     datos = [(formato_fecha(r["fecha"]), r["hora_marcacion"], r["tipo_marcacion"], r["id_colaborador"], r["nombres"],
-              r["departamento"] or "", r["forma_marcacion"] or "", r["fuente"] or "") for r in filas]
-    wb = exportar_servicio.libro("Marcaciones", subtitulo,
-                                ["Fecha", "Hora", "Marcación", "Código", "Colaborador", "Departamento", "Forma", "Fuente"], datos)
+              r["departamento"] or "", *(atrasos.get(r["id_registro"]) or ("", "")), r["forma_marcacion"] or "", r["fuente"] or "") for r in filas]
+    encabezados = ["Fecha", "Hora", "Marcación", "Código", "Colaborador", "Departamento", "Atraso (min)", "Atraso en",
+                   "Forma", "Fuente"]
     sufijo = f"_{f['desde']}_a_{f['hasta']}" if f["desde"] and f["hasta"] else ""
-    return exportar_servicio.enviar(db, wb, f"marcaciones{sufijo}.xlsx", f"{total} marcaciones. {subtitulo}")
+    return exportar_servicio.enviar_reporte(db, "Marcaciones", subtitulo, encabezados, datos, nombre_base=f"marcaciones{sufijo}",
+                                            detalle=f"{total} marcaciones. {subtitulo}", pantalla_de_origen="marcaciones.historial")
 
 
 @bp.route("/corregir", methods=["POST"])

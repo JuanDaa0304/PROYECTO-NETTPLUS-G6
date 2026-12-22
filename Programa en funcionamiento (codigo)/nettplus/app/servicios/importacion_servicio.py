@@ -17,7 +17,7 @@ from datetime import datetime
 import pandas as pd
 
 from app.modelos import asistencia_modelo, auditoria_modelo, colaborador_modelo, importacion_modelo
-from app.servicios import lector_archivos_servicio
+from app.servicios import cierre_servicio, lector_archivos_servicio
 
 EXTENSIONES = lector_archivos_servicio.EXTENSIONES_ADMITIDAS
 MENSAJE_FORMATO_NO_ADMITIDO = f"Formato no compatible. Solo se admiten archivos {lector_archivos_servicio.TEXTO_EXTENSIONES}."
@@ -201,6 +201,10 @@ def procesar_archivo(db, archivo, id_usuario):
             if not tipo:
                 incidencias.append((n_fila, "INCOMPLETO", f"{prefijo}fila {n_fila}: Tipo de Marcación no válido "
                                                           f"({dato['tipo_marcacion']}). Debe ser Entrada o Salida"))
+                continue
+
+            if cierre_servicio.esta_cerrado(db, fecha):
+                incidencias.append((n_fila, "PERIODO CERRADO", f"{prefijo}fila {n_fila}: el {_dma(fecha)} pertenece a un periodo cerrado"))
                 continue
 
             id_col = _id_texto(dato["id"])

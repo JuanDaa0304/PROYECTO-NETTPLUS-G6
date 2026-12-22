@@ -1,0 +1,32 @@
+{#-
+  VISTA · Horas extras
+  La controla: area_controlador.py -> extras()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% from "comunes/componentes.html" import filtro_periodo %}
+{% block titulo %}Horas extras{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Horas extras por aprobar</h1><p>El sistema propone el tiempo trabajado después de la salida (desde {{ param.minimo_horas_extras }} minutos) y los días sin jornada asignada. Solo lo aprobado pasa a la nómina.</p></div></div>
+{{ filtro_periodo(p, 'area.extras') }}
+<section class="resultado"><div><span>Por decidir</span><strong>{{ filas|length }}</strong></div><div><span>Horas propuestas</span><strong>{{ '%g'|format(horas) }}</strong></div><div><span>Horas aprobadas del corte</span><strong style="color:var(--verde-oscuro)">{{ '%g'|format(aprobadas) }}</strong></div></section>
+{% if filas %}
+<div class="tabla-envoltura"><table>
+    <thead><tr><th>Fecha</th><th>Colaborador</th><th>Departamento</th><th>Jornada</th><th>Tiempo de más</th><th class="num">Horas</th><th>Decisión</th></tr></thead>
+    <tbody>{% for f in filas %}<tr>
+        <td>{{ f.fecha|dia_corto }}</td><td>{{ f.nombres }}<span class="bloque">Código {{ f.id_colaborador }}</span></td><td>{{ f.departamento or '—' }}</td>
+        <td class="nota-celda">{{ f.jornada }}</td><td>{{ f.inicio }}–{{ f.fin }}</td><td class="num"><strong>{{ '%g'|format(f.horas) }}</strong></td>
+        <td><form method="POST" action="{{ url_for('area.decidir_extra') }}" class="form-fila junta">
+            <input type="hidden" name="id_colaborador" value="{{ f.id_colaborador }}"><input type="hidden" name="fecha" value="{{ f.fecha }}">
+            <input type="hidden" name="periodo" value="{{ p.clave }}"><input type="hidden" name="departamento" value="{{ p.depto or '' }}">
+            <input name="motivo" maxlength="300" placeholder="Motivo (opcional)" aria-label="Motivo">
+            <button class="boton pequeno" name="decision" value="APROBADO">Aprobar</button>
+            <button class="boton secundario pequeno" name="decision" value="RECHAZADO">Rechazar</button></form></td>
+    </tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="tabla-envoltura"><div class="vacio"><strong>No hay horas extras por decidir</strong>Elige otro corte si buscas días anteriores.</div></div>{% endif %}
+{% if decididas %}
+<h2 class="titulo-seccion">Ya decididas</h2>
+<div class="tabla-envoltura"><table><thead><tr><th>Fecha</th><th>Colaborador</th><th>Horario</th><th class="num">Horas</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>
+{% for n in decididas %}<tr><td>{{ n.fecha_inicio|fecha }}</td><td>{{ n.nombres }}</td><td>{{ n.hora_inicio }}–{{ n.hora_fin }}</td><td class="num">{{ '%g'|format(n.horas or 0) }}</td><td>{{ n.motivo or '—' }}</td><td><span class="estado {{ 'bien' if n.estado_aprobacion == 'APROBADO' else 'mal' }}">{{ n.estado_aprobacion|capitalize }}</span></td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

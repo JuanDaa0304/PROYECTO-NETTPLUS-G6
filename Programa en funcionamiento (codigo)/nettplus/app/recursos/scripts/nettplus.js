@@ -9,7 +9,7 @@
     var reducido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-    function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function escapar(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
@@ -47,8 +47,10 @@
             var cantidad = Math.round((W * H) / 11000);
             puntos = [];
             for (var i = 0; i < cantidad; i++) {
-                puntos.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
-                              r: Math.random() * 1.6 + .8, c: Math.random() < .15 ? "#FDEA18" : (Math.random() < .4 ? "#73B542" : "#ffffff") });
+                puntos.push({
+                    x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+                    r: Math.random() * 1.6 + .8, c: Math.random() < .15 ? "#FDEA18" : (Math.random() < .4 ? "#73B542" : "#ffffff")
+                });
             }
         }
         lienzo.parentElement.addEventListener("mousemove", function (e) { var r = lienzo.getBoundingClientRect(); raton.x = e.clientX - r.left; raton.y = e.clientY - r.top; });
@@ -271,7 +273,7 @@
                     return '<a class="alerta-item" href="' + escapar(a.url) + '"><span class="punto-nivel ' + a.nivel + '"></span><span><strong>' + (a.nombres ? escapar(a.nombres) + " · " : "") + escapar(a.titulo) + "</strong><small>" + escapar(a.detalle) + "</small></span></a>";
                 }).join("");
                 cargado = true;
-            }).catch(function () {});
+            }).catch(function () { });
         }
         cargar();
         if (boton) boton.addEventListener("click", function (e) {
@@ -329,8 +331,10 @@
         var lienzo = document.createElement("canvas"); c.appendChild(lienzo);
         var ctx = lienzo.getContext("2d"), W = lienzo.width = innerWidth, H = lienzo.height = innerHeight;
         var colores = ["#73B542", "#FDEA18", "#233A84", "#4FC3F7", "#FF8A65"], piezas = [];
-        for (var i = 0; i < 160; i++) piezas.push({ x: W / 2 + (Math.random() - .5) * 200, y: H * .35, vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 4,
-            r: Math.random() * 6 + 4, c: colores[i % colores.length], g: Math.random() * Math.PI, vg: (Math.random() - .5) * .3 });
+        for (var i = 0; i < 160; i++) piezas.push({
+            x: W / 2 + (Math.random() - .5) * 200, y: H * .35, vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 4,
+            r: Math.random() * 6 + 4, c: colores[i % colores.length], g: Math.random() * Math.PI, vg: (Math.random() - .5) * .3
+        });
         var t0 = Date.now();
         (function cuadro() {
             ctx.clearRect(0, 0, W, H);

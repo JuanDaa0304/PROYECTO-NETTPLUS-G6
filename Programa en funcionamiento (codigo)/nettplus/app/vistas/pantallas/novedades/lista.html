@@ -9,13 +9,29 @@
 <div class="encabezado">
     <div>
         <h1>Permisos y horas extras</h1>
-        <p>Solicitudes importadas del flujo de aprobación de Z-BioTime: permisos, ausencias, vacaciones y horas extras, con el estado que dio el líder del área.</p>
+        <p>Permisos, ausencias, vacaciones y horas extras, importados de Z-BioTime o registrados aquí.</p>
     </div>
     <div class="acciones">
-        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('novedades.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>{% endif %}
+        {% if puede('exportar') %}<a class="boton secundario" href="{{ url_for('novedades.exportar', **request.args.to_dict()) }}">{{ icono('descargar') }} Exportar a Excel</a>
+        <a class="boton secundario" href="{{ url_for('novedades.exportar', **dict(request.args.to_dict(), formato='pdf')) }}">{{ icono('descargar') }} Exportar a PDF</a>{% endif %}
     </div>
 </div>
 
+{% if personas %}
+<details class="panel desplegable-seccion"><summary><h2>{{ icono('mas') }} Registrar una solicitud</h2></summary>
+<form method="POST" action="{{ url_for('novedades.registrar') }}" class="formulario">
+    <div class="rejilla-campos">
+        <div class="campo"><label>Colaborador<select name="id_colaborador" required><option value="">Elige…</option>{% for c in personas %}<option value="{{ c.id_colaborador }}">{{ c.nombres }} ({{ c.id_colaborador }})</option>{% endfor %}</select></label></div>
+        <div class="campo"><label>Tipo<select name="tipo">{% for clave, texto in tipos %}<option value="{{ clave }}">{{ texto }}</option>{% endfor %}</select></label></div>
+        <div class="campo"><label>Desde<input type="date" name="desde" required></label></div>
+        <div class="campo"><label>Hasta<input type="date" name="hasta"></label><small class="ayuda-campo">Vacío = un solo día.</small></div>
+        <div class="campo"><label>Hora de inicio<input type="time" name="hora_inicio"></label></div>
+        <div class="campo"><label>Hora de fin<input type="time" name="hora_fin"></label><small class="ayuda-campo">Vacías = día completo.</small></div>
+        <div class="campo campo-ancho"><label>Motivo<input name="motivo" maxlength="300" required></label></div>
+        {% if puede('aprobar_novedades') %}<div class="campo"><label>Estado<select name="aprobada"><option value="0">Queda pendiente</option><option value="1">Ya está aprobada</option></select></label></div>{% endif %}
+    </div><button class="boton">Registrar solicitud</button>
+</form></details>
+{% endif %}
 <form class="panel filtros" method="GET">
     <div>
         <label for="tipo">Tipo</label>
@@ -63,9 +79,12 @@
 </section>
 
 {% if filas %}
+{% if puede('revisar_novedades') and sin_revisar %}<form method="POST" action="{{ url_for('novedades.revisar', **request.args.to_dict()) }}" class="botones" data-confirmar="¿Marcar {{ sin_revisar }} novedades como revisadas?">
+    {% for n in filas if n.estado_revision == 'SIN REVISAR' and n.estado_aprobacion != 'PENDIENTE' %}<input type="hidden" name="id" value="{{ n.id_novedad }}">{% endfor %}
+    <button class="boton secundario" style="margin-bottom:14px">{{ icono('check') }} Marcar las {{ sin_revisar }} de la lista como revisadas</button></form>{% endif %}
 <div class="tabla-envoltura">
 <table>
-    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Horario</th><th class="num">Horas</th><th>Motivo</th><th>Estado</th></tr></thead>
+    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Horario</th><th class="num">Horas</th><th>Motivo</th><th>Estado</th><th>Revisión</th></tr></thead>
     <tbody>
     {% for n in filas %}
         <tr>
@@ -78,13 +97,15 @@
             <td>{{ (n.hora_inicio ~ '–' ~ n.hora_fin) if n.hora_inicio and n.hora_fin else 'Día completo' }}</td>
             <td class="num">{{ '%g'|format(n.horas) if n.horas else '—' }}</td>
             <td>{{ n.motivo or '—' }}</td>
-            <td><span class="estado {{ {'APROBADO':'bien','PENDIENTE':'alerta','RECHAZADO':'mal'}.get(n.estado_aprobacion, 'info') }}">{{ n.estado_aprobacion|capitalize }}</span></td>
+            <td><span class="estado {{ {'APROBADO':'bien','PENDIENTE':'alerta','RECHAZADO':'mal'}.get(n.estado_aprobacion, 'info') }}">{{ n.estado_aprobacion|capitalize }}</span>
+                {% if n.estado_aprobacion == 'PENDIENTE' and puede('aprobar_novedades') %}<form method="POST" class="form-fila" style="margin-top:6px" action="{{ url_for('novedades.decidir', id_novedad=n.id_novedad, **request.args.to_dict()) }}"><button class="boton pequeno" name="decision" value="APROBADO">Aprobar</button><button class="boton secundario pequeno" name="decision" value="RECHAZADO">Rechazar</button></form>{% endif %}</td>
+            <td>{% if n.estado_revision == 'REVISADA' %}<span class="estado bien">Revisada</span>{% elif n.estado_aprobacion != 'PENDIENTE' and puede('revisar_novedades') %}<form method="POST" action="{{ url_for('novedades.revisar', **request.args.to_dict()) }}"><input type="hidden" name="id" value="{{ n.id_novedad }}"><button class="enlace-boton">Revisar</button></form>{% else %}<span class="nota-celda">Sin revisar</span>{% endif %}</td>
         </tr>
     {% endfor %}
     </tbody>
 </table>
 </div>
 {% else %}
-<div class="tabla-envoltura"><div class="vacio"><strong>No hay solicitudes con esos filtros</strong>Carga el reporte de permisos y horas extras desde «Carga de archivos».</div></div>
+<div class="tabla-envoltura"><div class="vacio"><strong>No hay solicitudes con esos filtros</strong>Registra una solicitud o carga el reporte desde «Carga de archivos».</div></div>
 {% endif %}
 {% endblock %}

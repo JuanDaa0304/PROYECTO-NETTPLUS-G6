@@ -1,108 +1,602 @@
 /* NettPlus — animaciones y microinteracciones (03/12/2026)
    Todo se apaga si el sistema operativo tiene activado «reducir movimiento». */
 
-@keyframes aparecer-abajo { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
-@keyframes deslizar-derecha { from { opacity: 0; transform: translateX(110%); } to { opacity: 1; transform: none; } }
-@keyframes salir-derecha { to { opacity: 0; transform: translateX(110%); } }
-@keyframes brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes girar { to { transform: rotate(360deg); } }
-@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-@keyframes rebote { to { transform: translateY(-8px); } }
-@keyframes temblor { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); } }
-@keyframes saludo { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } }
-@keyframes aurora-1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(18%, 12%) scale(1.2); } }
-@keyframes aurora-2 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-20%, 18%) scale(.85); } }
-@keyframes aurora-3 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-12%, -16%) scale(1.25); } }
-@keyframes ondular { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-14px) scaleY(1.06); } }
-@keyframes pulso-fibra { from { stroke-dashoffset: 960; } to { stroke-dashoffset: 0; } }
-@keyframes onda-expande { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
-@keyframes bienvenida-sale { to { opacity: 0; visibility: hidden; transform: scale(1.04); } }
-@keyframes bienvenida-entra { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes campana { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-4deg); } }
-@keyframes chispa { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-@keyframes cable-izq { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
-@keyframes cable-der { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
-@keyframes tiempo-toast { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes dibujar { to { stroke-dashoffset: 0; } }
-@keyframes crecer-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes crecer-x { from { transform: scaleX(0); } }
-@keyframes zoom-in { from { opacity: 0; transform: scale(.96) translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes aparecer-abajo {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes deslizar-derecha {
+    from {
+        opacity: 0;
+        transform: translateX(110%);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes salir-derecha {
+    to {
+        opacity: 0;
+        transform: translateX(110%);
+    }
+}
+
+@keyframes brillo {
+    from {
+        background-position: 200% 0;
+    }
+
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes latido {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.12);
+    }
+}
+
+@keyframes rebote {
+    to {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes temblor {
+
+    10%,
+    90% {
+        transform: translateX(-2px);
+    }
+
+    20%,
+    80% {
+        transform: translateX(4px);
+    }
+
+    30%,
+    50%,
+    70% {
+        transform: translateX(-8px);
+    }
+
+    40%,
+    60% {
+        transform: translateX(8px);
+    }
+}
+
+@keyframes saludo {
+
+    0%,
+    60%,
+    100% {
+        transform: rotate(0);
+    }
+
+    10%,
+    30% {
+        transform: rotate(16deg);
+    }
+
+    20%,
+    40% {
+        transform: rotate(-8deg);
+    }
+}
+
+@keyframes aurora-1 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(18%, 12%) scale(1.2);
+    }
+}
+
+@keyframes aurora-2 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(-20%, 18%) scale(.85);
+    }
+}
+
+@keyframes aurora-3 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(-12%, -16%) scale(1.25);
+    }
+}
+
+@keyframes ondular {
+
+    0%,
+    100% {
+        transform: translateY(0) scaleY(1);
+    }
+
+    50% {
+        transform: translateY(-14px) scaleY(1.06);
+    }
+}
+
+@keyframes pulso-fibra {
+    from {
+        stroke-dashoffset: 960;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes onda-expande {
+    0% {
+        transform: scale(.6);
+        opacity: .9;
+    }
+
+    100% {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+@keyframes bienvenida-sale {
+    to {
+        opacity: 0;
+        visibility: hidden;
+        transform: scale(1.04);
+    }
+}
+
+@keyframes bienvenida-entra {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes campana {
+
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    15% {
+        transform: rotate(14deg);
+    }
+
+    30% {
+        transform: rotate(-12deg);
+    }
+
+    45% {
+        transform: rotate(8deg);
+    }
+
+    60% {
+        transform: rotate(-4deg);
+    }
+}
+
+@keyframes chispa {
+
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes cable-izq {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    50% {
+        transform: translateX(-6px);
+    }
+}
+
+@keyframes cable-der {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    50% {
+        transform: translateX(6px);
+    }
+}
+
+@keyframes tiempo-toast {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes dibujar {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes crecer-y {
+    from {
+        transform: scaleY(0);
+    }
+
+    to {
+        transform: scaleY(1);
+    }
+}
+
+@keyframes crecer-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes zoom-in {
+    from {
+        opacity: 0;
+        transform: scale(.96) translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
 
 /* ---------- Entrada de página y transición al salir ---------- */
-.entrada-pagina { animation: aparecer-abajo .45s cubic-bezier(.2, .8, .2, 1) both; }
-body.saliendo .contenido { opacity: 0; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease; }
+.entrada-pagina {
+    animation: aparecer-abajo .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+body.saliendo .contenido {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .18s ease, transform .18s ease;
+}
 
 /* ---------- Revelar al hacer scroll ---------- */
-.js .revelar { opacity: 0; transform: translateY(18px); }
-.js .revelar.visible { opacity: 1; transform: none; transition: opacity .55s cubic-bezier(.2, .8, .2, 1), transform .55s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i, 0) * 45ms); }
+.js .revelar {
+    opacity: 0;
+    transform: translateY(18px);
+}
+
+.js .revelar.visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity .55s cubic-bezier(.2, .8, .2, 1), transform .55s cubic-bezier(.2, .8, .2, 1);
+    transition-delay: calc(var(--i, 0) * 45ms);
+}
 
 /* ---------- Barras y medidores que crecen ---------- */
-.barrita i, .medidor i, .barras-h-pista i, .corte-barra span { transform-origin: left; animation: crecer-x 1s cubic-bezier(.2, .8, .2, 1) both .2s; }
-.barras-h-pista i + i { animation-delay: .45s; }
-.calendario .cal-dia { animation: aparecer-abajo .35s both; animation-delay: calc(var(--i, 0) * 12ms); }
-.calendario { counter-reset: dia; }
+.barrita i,
+.medidor i,
+.barras-h-pista i,
+.corte-barra span {
+    transform-origin: left;
+    animation: crecer-x 1s cubic-bezier(.2, .8, .2, 1) both .2s;
+}
+
+.barras-h-pista i+i {
+    animation-delay: .45s;
+}
+
+.calendario .cal-dia {
+    animation: aparecer-abajo .35s both;
+    animation-delay: calc(var(--i, 0) * 12ms);
+}
+
+.calendario {
+    counter-reset: dia;
+}
 
 /* ---------- Gráficos ---------- */
-.grafico .linea-serie { stroke-dasharray: var(--largo); stroke-dashoffset: var(--largo); animation: dibujar 1.4s cubic-bezier(.4, 0, .2, 1) forwards .15s; }
-.grafico .area-serie { opacity: 0; animation: aparecer .8s ease forwards .9s; }
-.grafico .punto-serie { opacity: 0; animation: aparecer .3s ease forwards; animation-delay: calc(1s + var(--i, 0) * 40ms); }
-.grafico .barra-svg { transform-box: fill-box; transform-origin: bottom; animation: crecer-y .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
-.grafico .segmento-arco { stroke-dashoffset: var(--largo); animation: dibujar 1s cubic-bezier(.4, 0, .2, 1) forwards; animation-delay: calc(.1s + var(--i, 0) * 180ms); }
-.sparkline .linea-serie { animation-duration: 1.8s; }
+.grafico .linea-serie {
+    stroke-dasharray: var(--largo);
+    stroke-dashoffset: var(--largo);
+    animation: dibujar 1.4s cubic-bezier(.4, 0, .2, 1) forwards .15s;
+}
+
+.grafico .area-serie {
+    opacity: 0;
+    animation: aparecer .8s ease forwards .9s;
+}
+
+.grafico .punto-serie {
+    opacity: 0;
+    animation: aparecer .3s ease forwards;
+    animation-delay: calc(1s + var(--i, 0) * 40ms);
+}
+
+.grafico .barra-svg {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: crecer-y .8s cubic-bezier(.2, .8, .2, 1) both;
+    animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+.grafico .segmento-arco {
+    stroke-dashoffset: var(--largo);
+    animation: dibujar 1s cubic-bezier(.4, 0, .2, 1) forwards;
+    animation-delay: calc(.1s + var(--i, 0) * 180ms);
+}
+
+.sparkline .linea-serie {
+    animation-duration: 1.8s;
+}
 
 /* ---------- Encabezado ---------- */
-.saludo-mano { animation: saludo 2.2s ease-in-out .6s 1; }
-.campana.sonar svg { animation: campana 1s ease .8s 2; transform-origin: 50% 10%; }
-.burbuja:not([hidden]) { animation: latido 1.8s ease-in-out infinite; }
-.desplegable:not([hidden]) { animation: zoom-in .2s ease both; }
-.modal-busqueda:not([hidden]) .modal-caja { animation: zoom-in .22s cubic-bezier(.2, .8, .2, 1) both; }
-.modal-busqueda:not([hidden]) { animation: aparecer .18s ease both; }
+.saludo-mano {
+    animation: saludo 2.2s ease-in-out .6s 1;
+}
+
+.campana.sonar svg {
+    animation: campana 1s ease .8s 2;
+    transform-origin: 50% 10%;
+}
+
+.burbuja:not([hidden]) {
+    animation: latido 1.8s ease-in-out infinite;
+}
+
+.desplegable:not([hidden]) {
+    animation: zoom-in .2s ease both;
+}
+
+.modal-busqueda:not([hidden]) .modal-caja {
+    animation: zoom-in .22s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.modal-busqueda:not([hidden]) {
+    animation: aparecer .18s ease both;
+}
 
 /* ---------- Toasts ---------- */
-.toasts .mensaje { animation: deslizar-derecha .45s cubic-bezier(.2, 1.2, .4, 1) both; }
-.toasts .mensaje:nth-child(2) { animation-delay: .1s; }
-.toasts .mensaje.saliendo { animation: salir-derecha .3s ease forwards; }
-.toasts .mensaje-tiempo { animation: tiempo-toast 6s linear forwards; }
-.toasts .mensaje:hover .mensaje-tiempo { animation-play-state: paused; }
+.toasts .mensaje {
+    animation: deslizar-derecha .45s cubic-bezier(.2, 1.2, .4, 1) both;
+}
+
+.toasts .mensaje:nth-child(2) {
+    animation-delay: .1s;
+}
+
+.toasts .mensaje.saliendo {
+    animation: salir-derecha .3s ease forwards;
+}
+
+.toasts .mensaje-tiempo {
+    animation: tiempo-toast 6s linear forwards;
+}
+
+.toasts .mensaje:hover .mensaje-tiempo {
+    animation-play-state: paused;
+}
 
 /* ---------- Bienvenida ---------- */
-.bienvenida { animation: bienvenida-sale .55s ease forwards 1.65s; }
-.bienvenida-centro { animation: bienvenida-entra .6s cubic-bezier(.2, .8, .2, 1) both .1s; }
-.bienvenida-iso img { animation: latido 1.4s ease-in-out infinite; }
-.bienvenida-iso .onda { animation: onda-expande 1.6s ease-out infinite; }
-.bienvenida-iso .onda.dos { animation-delay: .8s; border-color: var(--verde); }
+.bienvenida {
+    animation: bienvenida-sale .55s ease forwards 1.65s;
+}
+
+.bienvenida-centro {
+    animation: bienvenida-entra .6s cubic-bezier(.2, .8, .2, 1) both .1s;
+}
+
+.bienvenida-iso img {
+    animation: latido 1.4s ease-in-out infinite;
+}
+
+.bienvenida-iso .onda {
+    animation: onda-expande 1.6s ease-out infinite;
+}
+
+.bienvenida-iso .onda.dos {
+    animation-delay: .8s;
+    border-color: var(--verde);
+}
 
 /* ---------- Inicio de sesión ---------- */
-.aurora span:nth-child(1) { animation: aurora-1 14s ease-in-out infinite; }
-.aurora span:nth-child(2) { animation: aurora-2 17s ease-in-out infinite; }
-.aurora span:nth-child(3) { animation: aurora-3 12s ease-in-out infinite; }
-.fibras .hilo { transform-box: view-box; animation: ondular 7s ease-in-out infinite; }
-.fibras .h2 { animation-duration: 8.5s; animation-delay: -2s; }
-.fibras .h3 { animation-duration: 6s; animation-delay: -4s; }
-.fibras .h4 { animation-duration: 9s; animation-delay: -1s; }
-.fibras .pulso { animation: pulso-fibra 3.8s linear infinite, ondular 8.5s ease-in-out infinite; animation-delay: 0s, -2s; }
-.fibras .p2 { animation: pulso-fibra 5.2s linear infinite 1.5s, ondular 7s ease-in-out infinite; }
-.aparecer { animation: aparecer-abajo .7s cubic-bezier(.2, .8, .2, 1) both; }
-.a1 { animation-delay: .05s; } .a2 { animation-delay: .18s; } .a3 { animation-delay: .32s; } .a4 { animation-delay: .46s; } .a5 { animation-delay: .6s; }
-.acceso-caja.temblor { animation: temblor .55s cubic-bezier(.36, .07, .19, .97) both; }
-.acceso-iso { animation: aparecer-abajo .6s both, latido 3s ease-in-out infinite 1s; }
+.aurora span:nth-child(1) {
+    animation: aurora-1 14s ease-in-out infinite;
+}
+
+.aurora span:nth-child(2) {
+    animation: aurora-2 17s ease-in-out infinite;
+}
+
+.aurora span:nth-child(3) {
+    animation: aurora-3 12s ease-in-out infinite;
+}
+
+.fibras .hilo {
+    transform-box: view-box;
+    animation: ondular 7s ease-in-out infinite;
+}
+
+.fibras .h2 {
+    animation-duration: 8.5s;
+    animation-delay: -2s;
+}
+
+.fibras .h3 {
+    animation-duration: 6s;
+    animation-delay: -4s;
+}
+
+.fibras .h4 {
+    animation-duration: 9s;
+    animation-delay: -1s;
+}
+
+.fibras .pulso {
+    animation: pulso-fibra 3.8s linear infinite, ondular 8.5s ease-in-out infinite;
+    animation-delay: 0s, -2s;
+}
+
+.fibras .p2 {
+    animation: pulso-fibra 5.2s linear infinite 1.5s, ondular 7s ease-in-out infinite;
+}
+
+.aparecer {
+    animation: aparecer-abajo .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.a1 {
+    animation-delay: .05s;
+}
+
+.a2 {
+    animation-delay: .18s;
+}
+
+.a3 {
+    animation-delay: .32s;
+}
+
+.a4 {
+    animation-delay: .46s;
+}
+
+.a5 {
+    animation-delay: .6s;
+}
+
+.acceso-caja.temblor {
+    animation: temblor .55s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+.acceso-iso {
+    animation: aparecer-abajo .6s both, latido 3s ease-in-out infinite 1s;
+}
 
 /* ---------- Carga y vista previa ---------- */
-.celebracion { position: fixed; inset: 0; pointer-events: none; z-index: 75; }
+.celebracion {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 75;
+}
 
 /* ---------- Página 404 ---------- */
-.cable .izq { animation: cable-izq 2.4s ease-in-out infinite; }
-.cable .der { animation: cable-der 2.4s ease-in-out infinite; }
-.chispas { animation: chispa 1.2s ease-in-out infinite; }
+.cable .izq {
+    animation: cable-izq 2.4s ease-in-out infinite;
+}
+
+.cable .der {
+    animation: cable-der 2.4s ease-in-out infinite;
+}
+
+.chispas {
+    animation: chispa 1.2s ease-in-out infinite;
+}
 
 /* ---------- Movimiento reducido: sin animaciones ---------- */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-    .js .revelar { opacity: 1; transform: none; }
-    .bienvenida { display: none; }
-    .red-fibra { display: none; }
-    .grafico .linea-serie, .grafico .segmento-arco { stroke-dashoffset: 0 !important; }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        animation-delay: 0s !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .js .revelar {
+        opacity: 1;
+        transform: none;
+    }
+
+    .bienvenida {
+        display: none;
+    }
+
+    .red-fibra {
+        display: none;
+    }
+
+    .grafico .linea-serie,
+    .grafico .segmento-arco {
+        stroke-dashoffset: 0 !important;
+    }
 }
 
-.girando-mini { display: inline-block; width: 15px; height: 15px; border-radius: 50%; border: 2px solid #ffffff66; border-top-color: #fff; animation: girar .7s linear infinite; vertical-align: -2px; }
+.girando-mini {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid #ffffff66;
+    border-top-color: #fff;
+    animation: girar .7s linear infinite;
+    vertical-align: -2px;
+}

@@ -11,13 +11,14 @@ import json
 from datetime import date
 
 from flask import Flask, render_template, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app import seguridad
 from app.configuracion import Config
 from app.controladores import CONTROLADORES
 from app.servicios.datos_demo_servicio import registrar_comando
 from app.modelos.base_datos import init_db
-from app.servicios import parametros_servicio
+from app.servicios import parametros_servicio, respaldos_servicio
 from app.servicios.asistencia_servicio import formato_fecha, formato_fecha_hora
 from app.servicios.periodo_servicio import nombre_periodo, periodo_de
 
@@ -33,11 +34,33 @@ def create_app(config=Config):
     for controlador in CONTROLADORES:
         app.register_blueprint(controlador.bp)
 
+    _registrar_proteccion(app)
     _registrar_datos_comunes(app)
     _registrar_formatos(app)
     _registrar_errores(app)
     registrar_comando(app)
     return app
+
+
+def _registrar_proteccion(app):
+    """Sprint 5 · SCRUM-45: HTTPS (RNF-03), cabeceras seguras y respaldo diario (RNF-05, RNF-06)."""
+    if app.config["HTTPS"]:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        app.config["SESSION_COOKIE_SECURE"] = True
+
+    @app.before_request
+    def respaldo_del_dia():
+        """El primer uso de cada día crea una copia de la base."""
+        respaldos_servicio.diario(app)
+
+    @app.after_request
+    def cabeceras_seguras(respuesta):
+        """Evita que otra página incruste el sistema y, con HTTPS, obliga a usarlo."""
+        respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+        respuesta.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        if app.config["HTTPS"]:
+            respuesta.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return respuesta
 
 
 def _registrar_datos_comunes(app):
@@ -88,6 +111,11 @@ def _registrar_formatos(app):
 
 def _registrar_errores(app):
     """Pantallas de error."""
+    @app.errorhandler(403)
+    def sin_acceso(_e):
+        """El dato no pertenece al alcance del usuario (403)."""
+        return render_template("comunes/errores/error.html", codigo=403, mensaje="No tienes acceso a esa información."), 403
+
     @app.errorhandler(404)
     def no_encontrado(_e):
         """La dirección no existe (404)."""

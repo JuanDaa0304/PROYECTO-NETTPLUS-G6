@@ -39,7 +39,9 @@ def mapa_calor():
     db = get_db()
     p = periodo_y_alcance(db)
     ev = estadisticas_servicio.evaluar(db, p["inicio"], p["fin"], p["depto"])
-    fechas = [f for f in ev["fechas"] if ev["tipo_dia"][f] != "no_laborable"]
+    # Un sábado solo aparece si alguien tenía turno o marcó
+    fechas = [f for f in ev["fechas"] if ev["tipo_dia"][f] != "no_laborable"
+              or any(c["dias"][f]["estado"] != "no_laborable" for c in ev["colaboradores"])]
     filas = []
     for c in ev["colaboradores"]:
         celdas = []

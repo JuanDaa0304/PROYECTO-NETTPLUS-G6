@@ -7,11 +7,13 @@ Reglas:
   fila nueva en `correcciones_marcacion` y la vista `marcaciones_vigentes` muestra la última versión.
 - Solo se puede corregir a colaboradores del alcance del usuario (el Jefe de área, solo su área).
 - No puede quedar otra marcación vigente del mismo colaborador el mismo día a la misma hora.
+- No se corrige un periodo de corte ya cerrado (Sprint 5 · SCRUM-43).
 - Cada corrección deja el evento CORRECCION_MARCACION en la trazabilidad, con el antes y el después.
 """
 import json
 
 from app.modelos import auditoria_modelo, colaborador_modelo, correccion_modelo
+from app.servicios import cierre_servicio
 from app.servicios.importacion_servicio import fecha_valida, hora_valida
 
 ACCIONES = ("AGREGAR", "MODIFICAR", "ANULAR")
@@ -55,6 +57,10 @@ def registrar_correccion(db, id_usuario, departamento_permitido, datos):
             id_actual = marcacion_actual["id_registro"] if marcacion_actual else None
             if correccion_modelo.hay_otra_marcacion_a_esa_hora(db, id_colaborador, fecha, hora, id_actual):
                 raise CorreccionNoValida("Ese colaborador ya tiene una marcación vigente ese día a esa hora.")
+
+        for dia in {fecha, marcacion_actual["fecha"] if marcacion_actual else fecha}:
+            if cierre_servicio.esta_cerrado(db, dia):
+                raise CorreccionNoValida(cierre_servicio.MENSAJE)
 
         id_correccion = correccion_modelo.insertar(
             db,

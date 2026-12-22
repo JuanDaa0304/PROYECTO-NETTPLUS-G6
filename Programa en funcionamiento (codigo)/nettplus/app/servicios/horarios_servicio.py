@@ -3,7 +3,7 @@
 Los nombres de columnas (COLUMNAS) son un supuesto por confirmar con el archivo real de NetPlus.
 """
 from app.modelos import auditoria_modelo, horario_modelo, importacion_modelo
-from app.servicios import importacion_servicio
+from app.servicios import cierre_servicio, importacion_servicio
 
 COLUMNAS = {
     "id del empleado": "id", "id empleado": "id", "codigo": "id",
@@ -49,6 +49,9 @@ def procesar_archivo(db, archivo, id_usuario):
             continue
         if hasta and hasta < desde:  # RN-05
             incidencias.append((n, "INCONSISTENTE", f"Fila {n}: la vigencia termina ({importacion_servicio.dma(hasta)}) antes de empezar ({importacion_servicio.dma(desde)})"))
+            continue
+        if cierre_servicio.esta_cerrado(db, desde, hasta or "9999-12-31"):
+            incidencias.append((n, "PERIODO CERRADO", f"Fila {n}: la vigencia toca un periodo cerrado"))
             continue
         id_col = importacion_servicio.colaborador_de_fila(db, dato)
         if not id_col:

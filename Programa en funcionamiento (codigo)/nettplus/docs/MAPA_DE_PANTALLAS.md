@@ -25,6 +25,7 @@ Las opciones del menú están en `app/seguridad.py`, en la lista `MENU`, y las d
 | Menú | Dirección | Controlador | Función | Vista |
 | --- | --- | --- | --- | --- |
 | Inicio | `/` | panel_controlador.py | `inicio()` | panel/inicio.html |
+| Mi área | `/mi-area/` | area_controlador.py | `tablero()` | area/tablero.html |
 | Carga de archivos | `/cargas/nueva` | importacion_controlador.py | `cargar()` | importacion/cargar.html |
 | Registro de cargas | `/cargas/` | importacion_controlador.py | `registro()` | importacion/registro.html |
 | Alertas | `/alertas/` | alertas_controlador.py | `lista()` | alertas/lista.html |
@@ -32,13 +33,15 @@ Las opciones del menú están en `app/seguridad.py`, en la lista `MENU`, y las d
 | Marcaciones | `/marcaciones/` | marcaciones_controlador.py | `historial()` | marcaciones/historial.html |
 | Permisos y horas extras | `/novedades/` | novedades_controlador.py | `lista()` | novedades/lista.html |
 | Horarios y turnos | `/novedades/horarios` | novedades_controlador.py | `horarios()` | novedades/horarios.html |
+| Horas extras | `/horas-extras/` | area_controlador.py | `extras()` | area/extras.html |
 | Parte diario | `/informes/parte-diario` | informes_controlador.py | `parte_diario()` | informes/parte_diario.html |
 | Indicadores | `/indicadores/` | indicadores_controlador.py | `tablero()` | indicadores/tablero.html |
 | Resumen de nómina | `/nomina/` | nomina_controlador.py | `resumen()` | nomina/resumen.html |
-| Cierre de periodo | `/modulo/cierre` | sistema_controlador.py | `proximamente()` | errores/proximamente.html |
+| Cierre de periodo | `/cierre/` | cierre_controlador.py | `ver()` | cierre/ver.html |
 | Cuentas y roles | `/cuentas/` | cuentas_controlador.py | `usuarios()` | cuentas/usuarios.html |
 | Parámetros y feriados | `/parametros/` | parametros_controlador.py | `editar()` | parametros/editar.html |
 | Trazabilidad | `/trazabilidad/` | auditoria_controlador.py | `linea_tiempo()` | auditoria/linea_tiempo.html |
+| Respaldos | `/respaldos/` | respaldos_controlador.py | `lista()` | respaldos/lista.html |
 | Ayuda y recorrido | `/ayuda/` | ayuda_controlador.py | `inicio()` | ayuda/inicio.html |
 
 ## Paneles del Inicio
@@ -56,7 +59,7 @@ Todos están en `app/vistas/pantallas/panel/inicio.html`. Sus datos salen de `in
 | Más puntuales y Más atrasos | Ficha de la persona: `personal.ficha` | `estadisticas_servicio.ranking()` |
 | Por departamento | no tiene clic | `estadisticas_servicio.por_departamento()` |
 | Alertas, «Ver todas» | Alertas: `alertas.lista` | `alertas_servicio.resumen_para()` |
-| Hoy en mi área (solo Jefe de área) | Parte diario: `informes.parte_diario` | `asistencia_servicio.parte_diario()` |
+| Último día en mi área (solo Jefe de área) | Mi área: `area.tablero` | `asistencia_servicio.parte_diario()` |
 | Marcaciones por día | no tiene clic | `asistencia_modelo.por_dia()` |
 | Nómina del corte | Resumen de nómina: `nomina.resumen` | `novedad_modelo.contar_pendientes()` |
 | Cuentas y seguridad, «Administrar» | Cuentas y roles: `cuentas.usuarios` | `usuario_modelo` y `auditoria_modelo` |
@@ -80,10 +83,19 @@ Todos están en `app/vistas/pantallas/panel/inicio.html`. Sus datos salen de `in
 | Restablecer contraseña | `cuentas.restablecer_clave` | Vuelve a la cuenta |
 | Nuevo rol o Editar permisos | `cuentas.editar_rol` | cuentas/editar_rol.html |
 | Exportar a Excel | función `exportar()` de cada controlador (en Parte diario, `exportar_parte()`) | Descarga un Excel |
-| Exportar a PDF (Sprint 4) | la misma función `exportar()` con `?formato=pdf` → `exportar_servicio.enviar_reporte()` → `pdf_servicio.generar_pdf()` | Descarga un PDF (Parte diario, Nómina y Personal) |
+| Exportar a PDF (Sprint 4) | la misma función `exportar()` con `?formato=pdf` → `exportar_servicio.enviar_reporte()` → `pdf_servicio.generar_pdf()` | Descarga un PDF (Parte diario, Nómina, Personal, Marcaciones y Permisos) |
 | Agregar marcación (Sprint 4) | `marcaciones.corregir` (POST, acción AGREGAR) → `correccion_servicio.registrar_correccion()` | Vuelve a Marcaciones con los mismos filtros |
 | Corregir → Modificar / Anular (Sprint 4) | `marcaciones.corregir` (POST, acción MODIFICAR o ANULAR) | Vuelve a Marcaciones con los mismos filtros |
 | Corregir marcaciones de … (ficha, Sprint 4) | `marcaciones.historial` con el código del colaborador | marcaciones/historial.html |
+| Asignar turno (Sprint 5) | `turnos.asignar` (POST) → `turnos_servicio.asignar()` | Vuelve a Horarios y turnos |
+| Cambiar fecha final / Quitar (Sprint 5) | `turnos.terminar` / `turnos.quitar` (POST) | Vuelve a Horarios y turnos |
+| Crear o editar un turno (Sprint 5) | `turnos.guardar` (POST) → `turnos_servicio.guardar_turno()` | Vuelve a Horarios y turnos |
+| Registrar solicitud (Sprint 5) | `novedades.registrar` (POST) → `solicitudes_servicio.registrar()` | Vuelve a Permisos y horas extras |
+| Aprobar / Rechazar solicitud (Sprint 5) | `novedades.decidir` (POST) | Vuelve a Permisos y horas extras |
+| Revisar (Sprint 5) | `novedades.revisar` (POST) | Vuelve a Permisos y horas extras |
+| Aprobar / Rechazar horas extras (Sprint 5) | `area.decidir_extra` (POST) → `solicitudes_servicio.decidir_extra()` | Vuelve a Horas extras |
+| Cerrar / Reabrir periodo (Sprint 5) | `cierre.cerrar` / `cierre.reabrir` (POST) → `cierre_servicio` | Vuelve a Cierre de periodo |
+| Crear respaldo ahora (Sprint 5) | `respaldos.crear` (POST) → `respaldos_servicio.crear()` | Vuelve a Respaldos |
 | Buscar o Filtrar en una lista | la misma función de la lista, con los filtros en la URL | La misma pantalla |
 
 ## Ejemplo completo para explicar
@@ -109,7 +121,7 @@ Todos están en `app/vistas/pantallas/panel/inicio.html`. Sus datos salen de `in
 | ¿Qué hace `@bp.route`? | Une una dirección URL con la función de abajo. |
 | ¿Qué hace `@login_requerido`? | Es el candado: revisa la sesión y el permiso antes de entrar. |
 | ¿Diferencia entre GET y POST? | GET pide una pantalla; POST envía un formulario. |
-| ¿Dónde se calcula un atraso? | `estadisticas_servicio.evaluar()` para los indicadores y `asistencia_servicio.minutos_atraso()` para el parte diario. |
+| ¿Dónde se calcula un atraso? | `estadisticas_servicio.evaluar()`: lo usan los indicadores, el parte diario, la nómina y Mi área. |
 | ¿Cómo cambio la tolerancia de 5 minutos? | En la pantalla «Parámetros y feriados»; no está en el código. |
 | ¿Dónde se guardan las contraseñas? | En la tabla `usuarios`, cifradas con hash (Werkzeug). |
 | ¿Qué es `{% extends "base.html" %}`? | La vista usa el marco común: menú y barra de arriba. |

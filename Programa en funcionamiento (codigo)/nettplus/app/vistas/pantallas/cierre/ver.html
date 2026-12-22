@@ -1,0 +1,37 @@
+{#-
+  VISTA · Cierre de periodo
+  La controla: cierre_controlador.py -> ver()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% from "comunes/componentes.html" import filtro_periodo %}
+{% block titulo %}Cierre de periodo{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Cierre de periodo</h1><p>Al cerrar un corte se guarda su nómina y se bloquean las cargas, correcciones, turnos y solicitudes de esas fechas.</p></div>
+    {% if puede('ver_nomina') %}<div class="acciones"><a class="boton secundario" href="{{ url_for('nomina.resumen', periodo=p.clave) }}">{{ icono('nomina') }} Ver nómina del corte</a></div>{% endif %}</div>
+{{ filtro_periodo(p, 'cierre.ver', con_depto=false) }}
+<div class="rejilla-2">
+<section class="panel">
+    <div class="panel-cabeza"><div><h2>Antes de cerrar {{ p.nombre }}</h2><p class="nota">{{ t.colaboradores }} colaboradores · {{ t.dias_evaluados }} días evaluados</p></div></div>
+    <ul class="lista-simple">{% for texto, n in control %}<li><span class="estado {{ 'alerta' if n else 'bien' }}">{{ n if n else 'Listo' }}</span><div>{{ texto }}</div></li>{% endfor %}</ul>
+</section>
+<section class="panel">
+{% if cierre %}
+    <div class="semaforo verde"><strong>{{ icono('candado') }}</strong><span>Periodo cerrado el {{ cierre.fecha_hora|fechahora }}.{% if cierre.observacion %} {{ cierre.observacion }}{% endif %}</span></div>
+    {% if puede('cerrar_periodo') %}<form method="POST" action="{{ url_for('cierre.reabrir') }}" class="formulario" data-confirmar="¿Reabrir este periodo? La nómina podrá cambiar.">
+        <input type="hidden" name="periodo" value="{{ p.clave }}"><div class="campo"><label for="motivo">Motivo para reabrir</label><input id="motivo" name="motivo" maxlength="500" required></div>
+        <button class="boton secundario">Reabrir periodo</button></form>{% endif %}
+{% elif not terminado %}
+    <div class="semaforo amarillo"><strong>{{ icono('reloj') }}</strong><span>El corte termina el {{ p.fin.isoformat()|fecha }}. Se puede cerrar desde el día siguiente.</span></div>
+{% elif puede('cerrar_periodo') %}
+    <div class="semaforo {{ 'amarillo' if pendientes else 'verde' }}"><strong>{{ icono('alerta' if pendientes else 'check') }}</strong><span>{{ 'Quedan asuntos sin resolver. Puedes cerrar si explicas por qué.' if pendientes else 'Todo está listo para cerrar.' }}</span></div>
+    <form method="POST" action="{{ url_for('cierre.cerrar') }}" class="formulario" data-confirmar="¿Cerrar el periodo {{ p.nombre }}? No se podrán cambiar sus datos.">
+        <input type="hidden" name="periodo" value="{{ p.clave }}"><div class="campo"><label for="observacion">Observación{{ '' if pendientes else ' (opcional)' }}</label><input id="observacion" name="observacion" maxlength="500" {{ 'required' if pendientes }}></div>
+        <button class="boton">{{ icono('candado') }} Cerrar periodo</button></form>
+{% else %}<div class="semaforo amarillo"><strong>{{ icono('reloj') }}</strong><span>El periodo todavía no está cerrado: las cifras pueden cambiar.</span></div>{% endif %}
+</section>
+</div>
+{% if historial %}<h2 class="titulo-seccion">Historial de cierres</h2><div class="tabla-envoltura"><table><thead><tr><th>Periodo</th><th>Cerrado</th><th>Por</th><th>Observación</th><th>Estado</th></tr></thead><tbody>
+{% for h in historial %}<tr><td>{{ h.fecha_inicio|fecha }} al {{ h.fecha_fin|fecha }}</td><td>{{ h.fecha_hora|fechahora }}</td><td>{{ h.usuario or '—' }}</td><td>{{ h.observacion or '—' }}{% if h.motivo_reapertura %}<span class="bloque">Reabierto por {{ h.reabrio }} el {{ h.reabierto_el|fechahora }}: {{ h.motivo_reapertura }}</span>{% endif %}</td><td><span class="estado {{ 'bien' if h.estado == 'CERRADO' else 'alerta' }}">{{ h.estado|capitalize }}</span></td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

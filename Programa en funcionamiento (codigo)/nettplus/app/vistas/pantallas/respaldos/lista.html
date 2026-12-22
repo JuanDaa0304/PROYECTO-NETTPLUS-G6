@@ -1,0 +1,15 @@
+{#-
+  VISTA · Respaldos
+  La controla: respaldos_controlador.py -> lista()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% block titulo %}Respaldos{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Respaldos</h1><p>Cada día se crea una copia automática de la base de datos y se conservan las últimas {{ conservar }}. Descarga una copia de vez en cuando y guárdala fuera de esta computadora.</p></div>
+    <div class="acciones"><form method="POST" action="{{ url_for('respaldos.crear') }}"><button class="boton">{{ icono('mas') }} Crear respaldo ahora</button></form></div></div>
+{% if copias %}<div class="tabla-envoltura"><table><thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Tamaño</th><th>Archivo</th><th></th></tr></thead><tbody>
+{% for c in copias %}<tr><td>{{ c.fecha|fechahora }}</td><td><span class="estado {{ 'info' if c.tipo == 'Automático' else 'bien' }}">{{ c.tipo }}</span></td><td class="num">{{ c.kb }} KB</td><td class="nota-celda">{{ c.nombre }}</td><td><a href="{{ url_for('respaldos.descargar', nombre=c.nombre) }}">Descargar</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="tabla-envoltura"><div class="vacio"><strong>Todavía no hay respaldos</strong>Crea el primero con el botón de arriba.</div></div>{% endif %}
+<p class="nota">El archivo contiene los datos personales y las cuentas del sistema: compártelo solo con quien administre el servidor. Para restaurarlo, detén el sistema y reemplaza <code>data/nettplus.db</code> por la copia.</p>
+{% endblock %}

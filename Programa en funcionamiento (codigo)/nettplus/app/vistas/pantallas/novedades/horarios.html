@@ -1,57 +1,82 @@
 {#-
   VISTA · Horarios y turnos
-  La controla: novedades_controlador.py -> horarios()
+  La controla: novedades_controlador.py -> horarios(); los formularios van a turnos_controlador.py
 -#}
 {% extends "base.html" %}
 {% from "comunes/iconos.html" import icono %}
 {% block titulo %}Horarios y turnos{% endblock %}
-{% block contenido %}
-<div class="encabezado">
-    <div>
-        <h1>Horarios y turnos</h1>
-        <p>Horario fijo, rotativo o temporal de cada colaborador con su vigencia. El parte diario usa el horario vigente para medir el atraso.</p>
+{% macro campos_turno(t=none) %}
+    <div class="rejilla-campos">
+        <div class="campo"><label>Nombre<input name="nombre" maxlength="60" value="{{ t.nombre if t }}" placeholder="Ej.: Sábado" required></label></div>
+        <div class="campo"><label>Entrada<input type="time" name="hora_inicio" value="{{ t.hora_inicio if t }}" required></label></div>
+        <div class="campo"><label>Salida<input type="time" name="hora_fin" value="{{ t.hora_fin if t }}" required></label></div>
+        <div class="campo"><label>Regreso del almuerzo<input type="time" name="regreso_almuerzo" value="{{ t.regreso_almuerzo or '' if t }}"></label><small class="ayuda-campo">Déjalo vacío si el turno no tiene almuerzo.</small></div>
+        <div class="campo"><label>Cómo se aplica<select name="adicional"><option value="1" {{ 'selected' if t and t.adicional }}>Se suma a la jornada normal</option><option value="0" {{ 'selected' if t and not t.adicional }}>Reemplaza la jornada normal</option></select></label></div>
+        <div class="campo campo-ancho"><span class="etiqueta">Días</span><div class="dias-semana">{% for n, d in dias %}<label class="dia-chip"><input type="checkbox" name="dias" value="{{ n }}" {{ 'checked' if t and n|string in t.dias.split(',') }}><span>{{ d }}</span></label>{% endfor %}</div></div>
     </div>
-</div>
+{% endmacro %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Horarios y turnos</h1><p>Quien no tiene un turno asignado sigue el horario general: {{ param.hora_entrada_defecto }} a {{ param.hora_salida_defecto }}, con regreso del almuerzo a las {{ param.regreso_almuerzo_defecto }}.</p></div></div>
+
+{% if puede('gestionar_turnos') %}
+<details class="panel desplegable-seccion" {{ 'open' if abrir }}>
+    <summary><h2>{{ icono('mas') }} Asignar un turno</h2></summary>
+    {% set activos = turnos|selectattr('activo')|list %}
+    {% if activos and personas %}
+    <form method="POST" action="{{ url_for('turnos.asignar') }}" class="formulario">
+        <div class="rejilla-campos">
+            <div class="campo"><label>Turno<select name="id_turno" required>{% for t in activos %}<option value="{{ t.id_turno }}">{{ t.nombre }} · {{ texto_dias(t.dias) }} · {{ t.hora_inicio }}–{{ t.hora_fin }}</option>{% endfor %}</select></label></div>
+            <div class="campo"><label>Desde<input type="date" name="desde" required></label></div>
+            <div class="campo"><label>Hasta<input type="date" name="hasta"></label><small class="ayuda-campo">Vacío = hasta nuevo aviso.</small></div>
+            <div class="campo"><label>Buscar persona<input type="search" id="filtro-personas" placeholder="Nombre, código o departamento"></label></div>
+        </div>
+        <div class="lista-personas" id="lista-personas">{% for c in personas %}<label data-texto="{{ (c.nombres ~ ' ' ~ c.id_colaborador ~ ' ' ~ (c.departamento or ''))|lower }}"><input type="checkbox" name="personas" value="{{ c.id_colaborador }}"><span>{{ c.nombres }}<small>{{ c.id_colaborador }} · {{ c.departamento or 'Sin departamento' }}</small></span></label>{% endfor %}</div>
+        <div class="botones"><button class="boton" type="submit">Asignar turno</button><button class="boton secundario" type="button" id="marcar-visibles">Marcar todas las que se ven</button><span class="nota" id="cuenta-personas">0 personas elegidas</span></div>
+    </form>
+    {% elif not activos %}<p class="nota">Primero hay que crear un turno en el catálogo.</p>{% else %}<p class="nota">Todavía no hay personas registradas.</p>{% endif %}
+</details>
+{% endif %}
 
 <form class="panel filtros" method="GET">
-    <div>
-        <label for="departamento">Departamento</label>
-        <select id="departamento" name="departamento">
-            {% if not solo_su_area %}<option value="">Todos</option>{% endif %}
-            {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}
-        </select>
-    </div>
-    <div>
-        <label for="q">Colaborador</label>
-        <input id="q" name="q" value="{{ q }}" placeholder="Código o nombre">
-    </div>
-    <div class="botones">
-        <button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button>
-        <a class="boton secundario" href="{{ url_for('novedades.horarios') }}">Limpiar</a>
-    </div>
+    <div><label for="departamento">Departamento</label><select id="departamento" name="departamento">{% if not solo_su_area %}<option value="">Todos</option>{% endif %}
+        {% for dpt in departamentos %}<option value="{{ dpt.id_departamento }}" {{ 'selected' if depto == dpt.id_departamento }}>{{ dpt.nombre }}</option>{% endfor %}</select></div>
+    <div><label for="q">Colaborador</label><input id="q" name="q" value="{{ q }}" placeholder="Código o nombre"></div>
+    <div class="botones"><button class="boton azul" type="submit">{{ icono('buscar') }} Buscar</button><a class="boton secundario" href="{{ url_for('novedades.horarios') }}">Limpiar</a></div>
 </form>
-
 {% if filas %}
-<div class="tabla-envoltura">
-<table>
-    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Vigente desde</th><th>Hasta</th></tr></thead>
-    <tbody>
-    {% for h in filas %}
-        <tr>
-            <td class="codigo">{{ h.id_colaborador }}</td>
-            <td>{{ h.nombres }}</td>
-            <td>{{ h.departamento or '—' }}</td>
-            <td><span class="estado {{ {'FIJO':'bien','ROTATIVO':'info','TEMPORAL':'alerta'}.get(h.tipo_horario, 'info') }}">{{ h.tipo_horario|capitalize }}</span></td>
-            <td>{{ h.hora_inicio }}</td>
-            <td>{{ h.hora_fin }}</td>
-            <td>{{ h.fecha_inicio_vigencia|fecha }}</td>
-            <td>{{ h.fecha_fin_vigencia|fecha if h.fecha_fin_vigencia else 'Sin fecha de fin' }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-{% else %}
-<div class="tabla-envoltura"><div class="vacio"><strong>Todavía no hay horarios cargados</strong>Mientras tanto se usa la hora general {{ param.hora_entrada_defecto }}. Carga el reporte de horarios desde «Carga de archivos».</div></div>
+<div class="tabla-envoltura"><table>
+    <thead><tr><th>Código</th><th>Colaborador</th><th>Departamento</th><th>Horario o turno</th><th>Días</th><th>Horas</th><th>Vigencia</th>{% if puede('gestionar_turnos') %}<th>Acciones</th>{% endif %}</tr></thead>
+    <tbody>{% for h in filas %}<tr>
+        <td class="codigo">{{ h.id_colaborador }}</td><td>{{ h.nombres }}</td><td>{{ h.departamento or '—' }}</td>
+        <td><span class="estado {{ {'FIJO':'bien','TEMPORAL':'alerta'}.get(h.tipo_horario, 'info') }}">{{ h.nombre_turno or h.tipo_horario|capitalize }}</span>{% if h.id_turno %}<span class="bloque">{{ 'Se suma a la jornada' if h.adicional else 'Reemplaza la jornada' }}</span>{% endif %}</td>
+        <td>{{ texto_dias(h.dias) }}</td><td>{{ h.hora_inicio }}–{{ h.hora_fin }}</td>
+        <td>{{ h.fecha_inicio_vigencia|fecha }}{% if h.fecha_fin_vigencia %} al {{ h.fecha_fin_vigencia|fecha }}{% else %}<span class="bloque">hasta nuevo aviso</span>{% endif %}</td>
+        {% if puede('gestionar_turnos') %}<td><details class="menu-fila"><summary>Cambiar</summary>
+            <form method="POST" action="{{ url_for('turnos.terminar', id_horario=h.id_horario) }}" class="form-fila"><input type="date" name="hasta" value="{{ h.fecha_fin_vigencia or '' }}" aria-label="Última fecha" required><button class="boton secundario pequeno">Cambiar fecha final</button></form>
+            <form method="POST" action="{{ url_for('turnos.quitar', id_horario=h.id_horario) }}" data-confirmar="¿Quitar este horario a {{ h.nombres }}? También cambia los días pasados."><button class="enlace-boton peligro">Quitar</button></form></details></td>{% endif %}
+    </tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="tabla-envoltura"><div class="vacio"><strong>No hay horarios ni turnos asignados</strong>Todas las personas siguen el horario general.</div></div>{% endif %}
+
+{% if puede('gestionar_turnos') %}
+<h2 class="titulo-seccion" id="catalogo">Catálogo de turnos</h2>
+<div class="tabla-envoltura"><table><thead><tr><th>Turno</th><th>Días</th><th>Horas</th><th>Regreso almuerzo</th><th>Cómo se aplica</th><th>Estado</th>{% if puede('ver_todos_departamentos') %}<th>Acciones</th>{% endif %}</tr></thead><tbody>
+{% for t in turnos %}<tr><td><strong>{{ t.nombre }}</strong></td><td>{{ texto_dias(t.dias) }}</td><td>{{ t.hora_inicio }}–{{ t.hora_fin }}</td><td>{{ t.regreso_almuerzo or 'Sin almuerzo' }}</td><td>{{ 'Se suma a la jornada' if t.adicional else 'Reemplaza la jornada' }}</td>
+    <td><span class="estado {{ 'bien' if t.activo else 'neutro' }}">{{ 'Activo' if t.activo else 'Inactivo' }}</span></td>
+    {% if puede('ver_todos_departamentos') %}<td><details class="menu-fila ancho"><summary>Editar</summary><form method="POST" action="{{ url_for('turnos.guardar', id_turno=t.id_turno) }}" class="formulario">{{ campos_turno(t) }}<button class="boton pequeno">Guardar</button></form>
+        <form method="POST" action="{{ url_for('turnos.estado', id_turno=t.id_turno) }}"><button class="enlace-boton">{{ 'Desactivar' if t.activo else 'Activar' }}</button></form></details></td>{% endif %}</tr>
+{% else %}<tr><td colspan="7">Todavía no hay turnos.</td></tr>{% endfor %}</tbody></table></div>
+{% if puede('ver_todos_departamentos') %}<details class="panel desplegable-seccion"><summary><h2>{{ icono('mas') }} Crear un turno</h2></summary><form method="POST" action="{{ url_for('turnos.guardar') }}" class="formulario">{{ campos_turno() }}<button class="boton">Crear turno</button></form></details>{% endif %}
 {% endif %}
 {% endblock %}
+{% block scripts %}<script>
+(function () {
+    var caja = document.getElementById("lista-personas"), filtro = document.getElementById("filtro-personas"), cuenta = document.getElementById("cuenta-personas");
+    if (!caja) return;
+    var todas = Array.from(caja.querySelectorAll("label"));
+    function contar() { cuenta.textContent = caja.querySelectorAll("input:checked").length + " personas elegidas"; }
+    filtro.addEventListener("input", function () { var q = filtro.value.trim().toLowerCase(); todas.forEach(function (l) { l.hidden = l.dataset.texto.indexOf(q) < 0; }); });
+    filtro.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+    document.getElementById("marcar-visibles").addEventListener("click", function () { todas.forEach(function (l) { if (!l.hidden) l.querySelector("input").checked = true; }); contar(); });
+    caja.addEventListener("change", contar);
+})();
+</script>{% endblock %}

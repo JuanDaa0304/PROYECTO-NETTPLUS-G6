@@ -150,12 +150,12 @@
     {% endif %}
 
     {% if d.mi_area is defined %}
-    {# PANEL · Hoy en mi área (solo Jefe de área). Clic en «Parte diario»: informes.parte_diario #}
+    {# PANEL · Último día en mi área (solo Jefe de área). Clic en «Parte diario»: informes.parte_diario #}
     <section class="panel revelar">
-        <div class="panel-cabeza"><div><h2>{{ icono('personal') }} Hoy en mi área</h2><p class="nota">{{ d.ultima_fecha|fecha }}</p></div>
-            {% if puede('ver_parte_diario') %}<a class="enlace-ver" href="{{ url_for('informes.parte_diario', fecha=d.ultima_fecha) }}">Parte diario {{ icono('flecha') }}</a>{% endif %}</div>
-        <ul class="mi-area">
-        {% for f in d.mi_area[:10] %}
+        <div class="panel-cabeza"><div><h2>{{ icono('personal') }} Hoy en mi área</h2><p class="nota">{{ d.ultima_fecha|fecha }} · {{ d.mi_area|length }} personas</p></div>
+            {% if puede('ver_mi_area') %}<a class="enlace-ver" href="{{ url_for('area.tablero') }}">Abrir mi área {{ icono('flecha') }}</a>{% endif %}</div>
+        <ul class="mi-area larga">
+        {% for f in d.mi_area %}
             {% set clase = {'A tiempo':'bien','Atraso':'alerta','Sin marcación':'mal','Revisar':'info','Justificado':'info'}.get(f.estado, 'neutro') %}
             <li>{{ avatar(f.nombres) }}<span>{{ f.nombres }}<small>{{ f.primera_entrada or '—' }} → {{ f.ultima_salida or '—' }}</small></span><span class="estado {{ clase }}">{{ f.estado }}</span></li>
         {% endfor %}

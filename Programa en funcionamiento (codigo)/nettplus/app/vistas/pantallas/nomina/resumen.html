@@ -19,13 +19,14 @@
 </div>
 
 {{ filtro_periodo(p, 'nomina.resumen') }}
+{% if p.cierre %}<div class="mensaje info-aviso">{{ icono('candado') }} Periodo cerrado el {{ p.cierre.fecha_hora|fechahora }}: estas son las cifras definitivas.</div>{% endif %}
 
 {% set pct = ((listos * 100 / filas|length)|round|int) if filas else 0 %}
 <section class="panel listo-nomina revelar">
     <div class="anillo" style="--pct: {{ pct }}"><span><strong data-contar="{{ pct }}">{{ pct }}</strong>%</span></div>
     <div>
         <h2>{% if filas and listos == filas|length %}El corte está listo para nómina{% else %}{{ listos }} de {{ filas|length }} colaboradores listos para nómina{% endif %}</h2>
-        <p class="nota">Un colaborador está listo cuando no tiene solicitudes pendientes ni marcaciones incompletas en el corte.</p>
+        <p class="nota">Un colaborador está listo cuando no tiene solicitudes pendientes, marcaciones incompletas ni horas extras por decidir en el corte.</p>
         <div class="chips">
             <span class="chip">{{ icono('calendario') }} {{ tot.dias_evaluados }} días evaluados</span>
             <span class="chip mal">{{ tot.faltas }} faltas sin justificar</span>
@@ -39,7 +40,7 @@
 {% if filas %}
 <div class="tabla-envoltura revelar">
 <table>
-    <thead><tr><th>Colaborador</th><th>Departamento</th><th class="num">Días evaluados</th><th class="num">Asistidos</th><th class="num">Faltas</th><th class="num">Justificados</th><th class="num">Atrasos</th><th class="num">Min. atraso</th><th class="num">Incompletas</th><th class="num">Horas extras</th><th class="num">Pendientes</th><th>Estado</th></tr></thead>
+    <thead><tr><th>Colaborador</th><th>Departamento</th><th class="num">Días evaluados</th><th class="num">Asistidos</th><th class="num">Faltas</th><th class="num">Justificados</th><th class="num">Atrasos</th><th class="num">Min. atraso</th><th class="num">Incompletas</th><th class="num">Horas trabajadas</th><th class="num">Horas extras</th><th class="num">Extras por decidir</th><th class="num">Pendientes</th><th>Estado</th></tr></thead>
     <tbody>
     {% for f in filas %}
         <tr>
@@ -50,7 +51,8 @@
             <td class="num">{{ f.t.justificados }}</td>
             <td class="num">{{ f.t.atrasos }}</td><td class="num">{{ f.t.min_atraso }}</td>
             <td class="num">{% if f.t.incompletos %}<span class="estado info">{{ f.t.incompletos }}</span>{% else %}0{% endif %}</td>
-            <td class="num">{{ f.t.horas_extras }}</td>
+            <td class="num">{{ f.t.horas_trabajadas }}</td><td class="num">{{ f.t.horas_extras }}</td>
+            <td class="num">{% if f.t.extras_por_decidir %}<span class="estado alerta">{{ f.t.extras_por_decidir }}</span>{% else %}0{% endif %}</td>
             <td class="num">{% if f.t.pendientes %}<span class="estado alerta">{{ f.t.pendientes }}</span>{% else %}0{% endif %}</td>
             <td><span class="estado {{ 'bien' if f.listo else 'alerta' }}">{{ 'Listo' if f.listo else 'Revisar' }}</span></td>
         </tr>

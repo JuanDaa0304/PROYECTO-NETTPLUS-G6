@@ -106,11 +106,10 @@ def test_login_tiene_boton_para_ver_la_clave(cliente):
 
 
 def test_menu_con_plan_de_sprints(cliente):
-    """Indicadores y Trazabilidad ya están programados; solo el Cierre de periodo sigue planificado (Sprint 5)."""
+    """Ya no quedan opciones del menú marcadas como planificadas para otro sprint."""
     html = ingresar(cliente, "desarrollo", "desarrollo123").get_data(as_text=True)
-    assert '<span class="pendiente">Sprint 5</span>' in html and '<span class="pendiente">Sprint 4</span>' not in html
-    assert '<span class="pendiente">Sprint 3</span>' not in html
-    assert "Planificado para el Sprint 5" in cliente.get("/modulo/cierre").get_data(as_text=True)
+    assert 'class="pendiente"' not in html
+    assert "Cierre de periodo" in cliente.get("/cierre/").get_data(as_text=True)
 
 
 def test_importar_horarios_y_atraso_segun_turno(cliente, app):
@@ -151,7 +150,7 @@ def test_importar_solicitudes_justifica_y_actualiza_estado(cliente):
     assert "Exitosa" in html
     assert "Ausencia (aprobado)" in cliente.get("/informes/parte-diario?fecha=2026-10-27").get_data(as_text=True)
     lista = cliente.get("/novedades/?tipo=HORAS+EXTRAS&estado=APROBADO").get_data(as_text=True)
-    assert "Ricardo Guaman" in lista and "Valeria Leon" not in lista
+    assert "<td>Ricardo Guaman</td>" in lista and "<td>Valeria Leon</td>" not in lista
 
 
 def test_archivo_equivocado_en_pestana_de_solicitudes(cliente):

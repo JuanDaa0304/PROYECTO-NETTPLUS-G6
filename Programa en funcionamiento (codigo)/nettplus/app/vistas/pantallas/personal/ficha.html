@@ -15,7 +15,8 @@
            <span class="estado {{ 'bien' if c.estado_laboral == 'ACTIVO' else 'mal' }}">{{ c.estado_laboral|capitalize }}</span></p>
         <p class="ficha-horario">{{ icono('horarios') }}
             {% if horario %}Horario {{ horario.tipo_horario|lower }} {{ horario.hora_inicio }}–{{ horario.hora_fin }} (desde {{ horario.fecha_inicio_vigencia|fecha }}{% if horario.fecha_fin_vigencia %} hasta {{ horario.fecha_fin_vigencia|fecha }}{% endif %})
-            {% else %}Sin horario importado: se usa la hora general {{ param.hora_entrada_defecto }}{% endif %} · tolerancia {{ param.tolerancia_minutos }} min</p>
+            {% else %}Horario general: se usa la hora general {{ param.hora_entrada_defecto }}{% endif %} · tolerancia {{ param.tolerancia_minutos }} min</p>
+        {% for tn in turnos %}<p class="ficha-horario">{{ icono('reloj') }} Turno {{ tn.nombre_turno }}: {{ texto_dias(tn.dias) }}, {{ tn.hora_inicio }}–{{ tn.hora_fin }}, desde {{ tn.fecha_inicio_vigencia|fecha }}{% if tn.fecha_fin_vigencia %} hasta {{ tn.fecha_fin_vigencia|fecha }}{% endif %}</p>{% endfor %}
     </div>
     <div class="acciones">
         <a class="boton secundario" href="{{ url_for('personal.lista') }}">Volver a Personal</a>
@@ -61,14 +62,14 @@
                     {% set dia = datos.dias[f] %}
                     {% set info = estados[dia.estado] %}
                     <span class="cal-dia est-{{ dia.estado }}" style="--i: {{ loop.index0 }}" tabindex="0"
-                          data-tip="{{ f|dia_corto }} · {{ info[0] }}{% if dia.entrada %} · entrada {{ dia.entrada }}{% endif %}{% if dia.salida %} · salida {{ dia.salida }}{% endif %}{% if dia.atraso %} · {{ dia.atraso }} min tarde{% endif %}{% if dia.novedad %} · {{ dia.novedad }}{% endif %}{% if dia.detalle %} · {{ dia.detalle }}{% endif %}">
+                          data-tip="{{ f|dia_corto }} · {{ info[0] }}{% if dia.entrada %} · entrada {{ dia.entrada }}{% endif %}{% if dia.salida %} · salida {{ dia.salida }}{% endif %}{% if dia.atraso %} · {{ dia.atraso }} min tarde{% endif %}{% if dia.regreso_tarde %} · almuerzo +{{ dia.regreso_tarde }} min{% endif %}{% if dia.novedad %} · {{ dia.novedad }}{% endif %}{% if dia.detalle %} · {{ dia.detalle }}{% endif %}">
                         <b>{{ f[8:10]|int }}</b>{% if dia.atraso %}<small>+{{ dia.atraso }}'</small>{% elif dia.entrada %}<small>{{ dia.entrada }}</small>{% endif %}
                     </span>
                 {% else %}<span class="cal-dia vacio-cal"></span>{% endif %}
             {% endfor %}{% endfor %}
         </div>
         <div class="leyenda leyenda-cal">
-            {% for clave in ['a_tiempo','atraso','falta','justificado','incompleto','feriado','sin_datos'] %}<span><i class="cuadro est-{{ clave }}"></i>{{ estados[clave][0] }}</span>{% endfor %}
+            {% for clave in ['a_tiempo','atraso','falta','justificado','incompleto','extra','feriado','sin_datos'] %}<span><i class="cuadro est-{{ clave }}"></i>{{ estados[clave][0] }}</span>{% endfor %}
         </div>
     </section>
 
@@ -84,6 +85,9 @@
         <dl class="datos-lista">
             <div><dt>Minutos de atraso</dt><dd>{{ t.min_atraso }} min</dd></div>
             <div><dt>Horas trabajadas</dt><dd>{{ t.horas_trabajadas }} h</dd></div>
+            <div><dt>Días dentro de la tolerancia</dt><dd>{{ t.tolerados }}{% if param.tolerancia_dias|int %} de {{ param.tolerancia_dias }}{% endif %}</dd></div>
+            <div><dt>Regresos tarde del almuerzo</dt><dd>{{ t.regresos_tarde }}</dd></div>
+            <div><dt>Horas extras por decidir</dt><dd>{{ t.extras_por_decidir }} h</dd></div>
             <div><dt>Solicitudes pendientes</dt><dd>{{ t.pendientes }}</dd></div>
         </dl>
     </section>

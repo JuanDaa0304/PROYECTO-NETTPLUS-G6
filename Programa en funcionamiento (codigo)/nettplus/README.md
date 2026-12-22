@@ -1,8 +1,8 @@
 # NettPlus · Sistema de gestión y análisis de asistencia
 
 Aplicación web para NetPlus que importa los reportes de marcaciones de **Z-BioTime**, valida los datos,
-guarda el historial de asistencia y genera el parte diario. Proyecto del Grupo 6, Sprint 4
-(ver [SPRINT_4.md](docs/SPRINT_4.md) para el detalle de este sprint).
+guarda el historial de asistencia y genera el parte diario. Proyecto del Grupo 6, Sprint 5
+(ver [SPRINT_5.md](docs/SPRINT_5.md) para el detalle de este sprint).
 
 ## Cómo ejecutarlo
 
@@ -67,12 +67,14 @@ Reglas para mantener el orden:
 ```
 nettplus/
 │   run.py                         Arranca el sistema  (python run.py)
+│   publicar.py                    Arranque para un servidor con HTTPS
 │   cargar_demo.py                 Carga usuarios y archivos de prueba
 │   requirements.txt               Librerías que hay que instalar
 │   README.md                      Este archivo
 │
 ├── docs/                          DOCUMENTACIÓN
 │       MAPA_DE_PANTALLAS.md       Qué código hay detrás de cada pantalla y botón
+│       SPRINT_5.md                Turnos, horas extras, Mi área, cierre y respaldos
 │       SPRINT_4.md                Qué se hizo en el Sprint 4, diseño y pruebas
 │       CHANGELOG.md               Historial de cambios
 │
@@ -85,7 +87,7 @@ nettplus/
 │   │   │   base.html              Marco común: menú lateral y barra superior
 │   │   ├── comunes/               Piezas que usan varias pantallas
 │   │   │   │   componentes.html, iconos.html, mensajes.html
-│   │   │   └── errores/           Páginas de error (404, 413, próximamente)
+│   │   │   └── errores/           Páginas de error (403, 404, 413)
 │   │   └── pantallas/             Una carpeta por módulo
 │   │           alertas/  auditoria/  auth/  ayuda/  cuentas/  importacion/
 │   │           indicadores/  informes/  marcaciones/  nomina/  novedades/
@@ -114,7 +116,10 @@ nettplus/
 │   │       parametros_controlador.py     Parámetros de negocio y feriados
 │   │       perfil_controlador.py         Mi perfil
 │   │       personal_controlador.py       Colaboradores y su ficha (Excel y PDF)
-│   │       sistema_controlador.py        Opciones de próximos sprints
+│   │       area_controlador.py           Mi área (supervisor) y horas extras
+│   │       turnos_controlador.py         Crear y asignar turnos
+│   │       cierre_controlador.py         Cierre de periodo
+│   │       respaldos_controlador.py      Respaldos de la base
 │   │
 │   ├── servicios/                 REGLAS Y CÁLCULOS (Python, sin SQL)
 │   │       alertas_servicio.py           Reglas de las alertas
@@ -131,6 +136,10 @@ nettplus/
 │   │       parametros_servicio.py        Lee los parámetros de negocio
 │   │       pdf_servicio.py               Arma los reportes en PDF (Sprint 4)
 │   │       periodo_servicio.py           Periodo de corte 21–20
+│   │       turnos_servicio.py            Reglas de los turnos
+│   │       solicitudes_servicio.py       Registrar y aprobar permisos y horas extras
+│   │       cierre_servicio.py            Cerrar y reabrir el corte
+│   │       respaldos_servicio.py         Copias de seguridad
 │   │
 │   └── modelos/                   M · BASE DE DATOS (SQL)
 │           base_datos.py                 Conexión, tablas, vista de marcaciones vigentes y datos iniciales
@@ -145,6 +154,9 @@ nettplus/
 │           nota_modelo.py                Notas internas de la ficha
 │           novedad_modelo.py             Permisos, ausencias, vacaciones y horas extras
 │           parametro_modelo.py           Parámetros de negocio
+│           turno_modelo.py              Catálogo de turnos
+│           cierre_modelo.py             Cierres de periodo
+│           respaldo_modelo.py           Copia de la base
 │           usuario_modelo.py             Usuarios, roles y permisos
 │
 ├── datos/                         DATOS
@@ -235,9 +247,6 @@ marcaciones*. Detalle, diseño y pruebas en [SPRINT_4.md](docs/SPRINT_4.md).
 | SCRUM-42 Registrar corrección de marcación | RF-05-5 | En Marcaciones (y desde la ficha) se agrega, modifica o anula una marcación con motivo obligatorio. La original se conserva; la corregida se ve con la etiqueta «Corregida» y en «Correcciones registradas». Permiso propio «Corregir marcaciones», protección CSRF y evento `CORRECCION_MARCACION` con el antes y el después. |
 
 Plan de los próximos sprints (menú con su etiqueta):
-
-- Sprint 5: Cierre de periodo (SCRUM-21, 22), Cuentas y roles (RF-05-4) y Trazabilidad (RF-05-7).
-- Sprint 6: marcar novedad como revisada (RF-04-4).
 
 
 ## Mejoras del 03/12/2026

@@ -4,7 +4,7 @@ Los nombres de columnas (COLUMNAS) son un supuesto por confirmar con el archivo 
 Si una solicitud pendiente vuelve aprobada o rechazada, solo se actualiza su estado.
 """
 from app.modelos import auditoria_modelo, importacion_modelo, novedad_modelo
-from app.servicios import importacion_servicio
+from app.servicios import cierre_servicio, importacion_servicio
 
 COLUMNAS = {
     "id del empleado": "id", "id empleado": "id", "codigo": "id",
@@ -91,6 +91,9 @@ def procesar_archivo(db, archivo, id_usuario):
             continue
         if tipo == "HORAS EXTRAS" and not (h_ini and h_fin):
             incidencias.append((n, "INCOMPLETO", f"Fila {n}: las horas extras necesitan hora de inicio y de fin"))
+            continue
+        if cierre_servicio.esta_cerrado(db, desde, hasta):
+            incidencias.append((n, "PERIODO CERRADO", f"Fila {n}: las fechas tocan un periodo cerrado"))
             continue
         id_col = importacion_servicio.colaborador_de_fila(db, dato)
         if not id_col:

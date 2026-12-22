@@ -26,19 +26,6 @@ def actualizar_estado(db, id_novedad, estado, id_importacion):
                (estado, id_importacion, id_novedad))
 
 
-def del_dia(db, fecha):
-    """Solicitud de cada colaborador en una fecha (las aprobadas primero)."""
-    filas = db.execute(
-        "SELECT * FROM novedades WHERE fecha_inicio <= ? AND fecha_fin >= ? AND tipo_novedad <> 'HORAS EXTRAS' "
-        "ORDER BY CASE estado_aprobacion WHEN 'APROBADO' THEN 0 WHEN 'PENDIENTE' THEN 1 ELSE 2 END",
-        (fecha, fecha),
-    ).fetchall()
-    salida = {}
-    for f in filas:
-        salida.setdefault(f["id_colaborador"], f)
-    return salida
-
-
 def listar(db, texto="", id_departamento=None, tipo="", estado="", desde=None, hasta=None):
     """Solicitudes filtradas (pantalla Permisos y horas extras)."""
     sql = ("SELECT n.*, c.nombres, d.nombre AS departamento FROM novedades n "
@@ -89,3 +76,44 @@ def del_rango(db, ids, desde, hasta):
 def huella(db):
     """Código que cambia cuando hay solicitudes nuevas."""
     return db.execute("SELECT COALESCE(MAX(id_novedad), 0) || '-' || COUNT(*) FROM novedades").fetchone()[0]
+
+
+def obtener(db, id_novedad):
+    """Una solicitud, con los datos de la persona."""
+    return db.execute(
+        "SELECT n.*, c.nombres, c.id_departamento FROM novedades n JOIN colaboradores c ON c.id_colaborador = n.id_colaborador "
+        "WHERE n.id_novedad = ?", (id_novedad,)).fetchone()
+
+
+def se_cruza(db, id_colaborador, tipo, desde, hasta, hora_inicio, hora_fin):
+    """¿La persona ya tiene una solicitud de ese tipo (no rechazada) en esas fechas y horas?"""
+    return db.execute(
+        "SELECT 1 FROM novedades WHERE id_colaborador = ? AND tipo_novedad = ? AND estado_aprobacion <> 'RECHAZADO' "
+        "AND fecha_inicio <= ? AND fecha_fin >= ? AND (hora_inicio IS NULL OR ? IS NULL OR (hora_inicio < ? AND hora_fin > ?))",
+        (id_colaborador, tipo, hasta, desde, hora_inicio, hora_fin, hora_inicio)).fetchone() is not None
+
+
+def registrar(db, n, origen, decidido_por=None):
+    """Guarda una solicitud hecha en el sistema. origen: MANUAL o DETECTADA (horas extras)."""
+    db.execute(
+        "INSERT INTO novedades (id_colaborador, tipo_novedad, fecha_inicio, fecha_fin, hora_inicio, hora_fin, horas, motivo, "
+        "estado_aprobacion, origen, decidido_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (n["id"], n["tipo"], n["desde"], n["hasta"], n["hora_inicio"], n["hora_fin"], n["horas"], n["motivo"], n["estado"],
+         origen, decidido_por))
+
+
+def decidir(db, id_novedad, estado, id_usuario):
+    """Aprueba o rechaza una solicitud."""
+    db.execute("UPDATE novedades SET estado_aprobacion = ?, decidido_por = ? WHERE id_novedad = ?", (estado, id_usuario, id_novedad))
+
+
+def marcar_revisada(db, id_novedad, id_usuario):
+    """RF-04-4: Recursos Humanos confirma que la revisó."""
+    db.execute("UPDATE novedades SET estado_revision = 'REVISADA', revisado_por = ?, revisado_el = datetime('now', 'localtime') "
+               "WHERE id_novedad = ?", (id_usuario, id_novedad))
+
+
+def contar_sin_revisar(db, desde, hasta):
+    """Solicitudes sin revisar en un rango de fechas (cierre de periodo)."""
+    return db.execute("SELECT COUNT(*) FROM novedades WHERE estado_revision = 'SIN REVISAR' AND fecha_inicio <= ? AND fecha_fin >= ?",
+                      (hasta, desde)).fetchone()[0]

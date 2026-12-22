@@ -1,5 +1,13 @@
 # Cambios de NettPlus
 
+## Sprint 5 y reunión con NetPlus · 22/12/2026
+
+- Turnos asignados a mano, tolerancia por días, regreso del almuerzo, horas sin almuerzo y horas extras con aprobación.
+- Mi área, registro y aprobación de solicitudes, novedades revisadas (SCRUM-44) y cierre de periodo (SCRUM-43).
+- Respaldos y preparación para HTTPS (parte de SCRUM-45). PDF también en Marcaciones y en Permisos y horas extras.
+- Se retiran `sistema_controlador.py` y `proximamente.html`: ya no hay opciones pendientes en el menú.
+- Detalle en [SPRINT_5.md](SPRINT_5.md).
+
 ## Reorganización de carpetas · 15/12/2026
 
 Misma funcionalidad (73 pruebas pasan); solo cambia dónde está cada archivo, siguiendo MVC.

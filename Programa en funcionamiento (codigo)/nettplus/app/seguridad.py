@@ -24,6 +24,7 @@ from app.servicios import parametros_servicio
 MENU = [
     ("Operación", [
         ("panel.inicio", "Inicio", "inicio", None, None),
+        ("area.tablero", "Mi área", "personal", "ver_mi_area", None),
         ("importacion.cargar", "Carga de archivos", "carga", "importar", None),
         ("importacion.registro", "Registro de cargas", "registro", "ver_cargas", None),
         ("alertas.lista", "Alertas", "alerta", "ver_alertas", None),
@@ -33,17 +34,19 @@ MENU = [
         ("marcaciones.historial", "Marcaciones", "marcaciones", "ver_marcaciones", None),
         ("novedades.lista", "Permisos y horas extras", "novedades", "ver_novedades", None),
         ("novedades.horarios", "Horarios y turnos", "horarios", "ver_horarios", None),
+        ("area.extras", "Horas extras", "tendencia", "aprobar_novedades", None),
     ]),
     ("Informes", [
         ("informes.parte_diario", "Parte diario", "parte", "ver_parte_diario", None),
         ("indicadores.tablero", "Indicadores", "indicadores", "ver_indicadores", None),
         ("nomina.resumen", "Resumen de nómina", "nomina", "ver_nomina", None),
-        ("sistema.proximamente:cierre", "Cierre de periodo", "cierre", "ver_nomina", "Sprint 5"),
+        ("cierre.ver", "Cierre de periodo", "cierre", ("ver_nomina", "cerrar_periodo"), None),
     ]),
     ("Sistema", [
         ("cuentas.usuarios", "Cuentas y roles", "cuentas", ("administrar_usuarios", "administrar_roles"), None),
         ("parametros.editar", "Parámetros y feriados", "ajustes", "administrar_parametros", None),
         ("auditoria.linea_tiempo", "Trazabilidad", "trazabilidad", "ver_auditoria", None),
+        ("respaldos.lista", "Respaldos", "escudo", "administrar_respaldos", None),
     ]),
     ("Ayuda", [
         ("ayuda.inicio", "Ayuda y recorrido", "ayuda", None, None),

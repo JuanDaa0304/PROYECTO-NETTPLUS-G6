@@ -42,7 +42,7 @@
         {% for i in range(6) %}<div class="esqueleto-fila"><span class="esqueleto-bloque nombre"></span>{% for j in range(18) %}<span class="esqueleto-bloque celda"></span>{% endfor %}</div>{% endfor %}
     </div>
     <div class="leyenda leyenda-cal">
-        {% for clave, texto in [('a_tiempo','A tiempo'),('atraso','Atraso'),('falta','Falta'),('justificado','Justificado'),('incompleto','Incompleta'),('feriado','Feriado'),('sin_datos','Sin datos')] %}<span><i class="cuadro est-{{ clave }}"></i>{{ texto }}</span>{% endfor %}
+        {% for clave, texto in [('a_tiempo','A tiempo'),('atraso','Atraso'),('falta','Falta'),('justificado','Justificado'),('incompleto','Incompleta'),('extra','Asistió sin jornada'),('feriado','Feriado'),('sin_datos','Sin datos')] %}<span><i class="cuadro est-{{ clave }}"></i>{{ texto }}</span>{% endfor %}
     </div>
 </section>
 

@@ -26,5 +26,15 @@ class Config:
     ADMIN_USUARIO = os.environ.get("NETTPLUS_ADMIN_USUARIO", "administrador")
     ADMIN_CLAVE = os.environ.get("NETTPLUS_ADMIN_CLAVE", "Nettplus2026")
 
+    # Respaldos de la base (vacío = carpeta «respaldos» junto a la base de datos)
+    CARPETA_RESPALDOS = os.environ.get("NETTPLUS_RESPALDOS", "")
+
+    # RNF-03: poner en 1 cuando el sistema se publique detrás de un servidor con HTTPS
+    HTTPS = os.environ.get("NETTPLUS_HTTPS", "") == "1"
+
+    # La sesión no se puede leer desde JavaScript ni usarse desde formularios de otras páginas
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+
     # Registros por página en las tablas
     POR_PAGINA = 25

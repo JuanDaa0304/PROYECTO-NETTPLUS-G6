@@ -187,6 +187,34 @@ CREATE TABLE IF NOT EXISTS alertas_vistas (
     PRIMARY KEY (id_usuario, clave)
 );
 
+-- Catálogo de turnos (reunión con NetPlus): se crean una vez y se asignan a mano, sin Excel
+CREATE TABLE IF NOT EXISTS turnos (
+    id_turno         INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre           TEXT UNIQUE NOT NULL,
+    dias             TEXT NOT NULL,                 -- días ISO: 1 = lunes … 7 = domingo
+    hora_inicio      TEXT NOT NULL,
+    hora_fin         TEXT NOT NULL,
+    regreso_almuerzo TEXT,                          -- NULL = turno sin almuerzo
+    adicional        INTEGER NOT NULL DEFAULT 0,    -- 1 = se suma a la jornada normal · 0 = la reemplaza
+    activo           INTEGER NOT NULL DEFAULT 1
+);
+
+-- RF-04-2 / RF-04-3: cierre formal del periodo de corte (SCRUM-43). `resumen` guarda la nómina tal como se cerró
+CREATE TABLE IF NOT EXISTS cierres_periodo (
+    id_cierre      INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha_inicio   TEXT NOT NULL,
+    fecha_fin      TEXT NOT NULL,
+    estado         TEXT NOT NULL DEFAULT 'CERRADO',   -- CERRADO · REABIERTO
+    id_usuario     INTEGER REFERENCES usuarios(id_usuario),
+    fecha_hora     TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    observacion    TEXT,
+    resumen        TEXT NOT NULL,
+    reabierto_por  INTEGER REFERENCES usuarios(id_usuario),
+    reabierto_el   TEXT,
+    motivo_reapertura TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_cierre_vigente ON cierres_periodo(fecha_inicio) WHERE estado = 'CERRADO';
+
 CREATE INDEX IF NOT EXISTS ix_horario_colab ON horarios(id_colaborador, fecha_inicio_vigencia);
 CREATE INDEX IF NOT EXISTS ix_novedad_colab ON novedades(id_colaborador, fecha_inicio, fecha_fin);
 CREATE INDEX IF NOT EXISTS ix_registro_fecha ON registros_asistencia(fecha);
@@ -224,6 +252,13 @@ PERMISOS = [
     ("ver_nomina", "Ver resumen de nómina", "Informes", "Consolidado del corte para Contabilidad"),
     ("exportar", "Exportar reportes", "Informes", "Descargar las consultas en Excel y los reportes en PDF"),
     ("ver_alertas", "Ver alertas", "Alertas", "Faltas, atrasos, marcaciones incompletas y horas extras fuera de lo normal"),
+    ("ver_mi_area", "Ver tablero del área", "Consultas", "Asistencia de cada persona del área en un día, con sus pendientes"),
+    ("gestionar_turnos", "Asignar turnos", "Turnos y solicitudes", "Asignar turnos a las personas; con «Ver todos los departamentos» también crea turnos"),
+    ("registrar_novedades", "Registrar permisos y ausencias", "Turnos y solicitudes", "Ingresar a mano permisos, ausencias, vacaciones y horas extras"),
+    ("aprobar_novedades", "Aprobar solicitudes y horas extras", "Turnos y solicitudes", "Aprobar o rechazar solicitudes y las horas extras detectadas"),
+    ("revisar_novedades", "Marcar novedades como revisadas", "Turnos y solicitudes", "Control de Recursos Humanos antes del cierre (RF-04-4)"),
+    ("cerrar_periodo", "Cerrar y reabrir periodos", "Informes", "Cierre formal del corte: bloquea los cambios (RF-04-2, RF-04-3)"),
+    ("administrar_respaldos", "Administrar respaldos", "Sistema", "Crear y descargar copias de la base de datos"),
     ("ver_todos_departamentos", "Ver todos los departamentos", "Alcance", "Sin este permiso el usuario solo ve el departamento asignado a su cuenta"),
     ("ver_auditoria", "Ver trazabilidad", "Sistema", "Línea de tiempo de cargas, exportaciones y accesos"),
     ("administrar_usuarios", "Administrar usuarios", "Sistema", "Crear, editar y desactivar cuentas y asignar rol y departamento"),
@@ -244,12 +279,29 @@ PERMISOS_INICIALES = {
     5: [p[0] for p in PERMISOS],
 }
 
+# Turnos de ejemplo: las horas están POR CONFIRMAR con NetPlus y se editan en «Horarios y turnos»
+TURNOS_INICIALES = [
+    # (nombre, días, inicio, fin, regreso del almuerzo, adicional)
+    ("Sábado", "6", "08:00", "13:00", None, 1),
+    ("Noche (lunes a viernes)", "1,2,3,4,5", "18:00", "23:00", None, 1),
+]
+
 PARAMETROS_INICIALES = [
     # (clave, valor, nombre, descripción, tipo, grupo)
     ("hora_entrada_defecto", "08:00", "Hora de entrada general",
      "Se usa para medir el atraso de quien no tiene un horario importado (RN-10)", "hora", "Asistencia"),
     ("tolerancia_minutos", "5", "Tolerancia de atraso (minutos)",
      "Una entrada hasta estos minutos después de la hora de inicio no cuenta como atraso", "entero", "Asistencia"),
+    ("tolerancia_dias", "3", "Días de tolerancia permitidos",
+     "Llegar tarde dentro de la tolerancia se perdona estos días; desde el siguiente ya cuenta como atraso (0 = sin límite)", "entero", "Asistencia"),
+    ("tolerancia_periodo", "corte", "Los días de tolerancia se cuentan por",
+     "Al empezar un nuevo corte o una nueva semana el conteo vuelve a cero", "opcion", "Asistencia"),
+    ("hora_salida_defecto", "19:00", "Hora de salida general",
+     "Se usa para detectar horas extras de quien no tiene un turno asignado", "hora", "Asistencia"),
+    ("regreso_almuerzo_defecto", "15:00", "Hora de regreso del almuerzo",
+     "Volver después de esta hora más la tolerancia se muestra como regreso tarde", "hora", "Asistencia"),
+    ("minimo_horas_extras", "30", "Mínimo para detectar horas extras (minutos)",
+     "Quedarse menos de este tiempo después de la salida no se propone como hora extra", "entero", "Asistencia"),
     ("dia_inicio_corte", "21", "Día de inicio del periodo de corte",
      "El periodo va de este día al día anterior del mes siguiente (RN-04: del 21 al 20)", "entero", "Asistencia"),
     ("dias_laborables", "1,2,3,4,5", "Días laborables",
@@ -261,6 +313,8 @@ PARAMETROS_INICIALES = [
      "Se avisa cuando un colaborador acumula esta cantidad de atrasos", "entero", "Alertas"),
     ("alerta_incompletas", "2", "Alerta por días con marcación incompleta",
      "Entrada sin salida o marcaciones repetidas", "entero", "Alertas"),
+    ("alerta_almuerzo", "3", "Alerta por regresos tarde del almuerzo",
+     "Se avisa cuando un colaborador acumula esta cantidad en el corte (0 = sin alerta)", "entero", "Alertas"),
     ("alerta_horas_extras", "20", "Alerta por horas extras aprobadas en el periodo",
      "Se avisa cuando un colaborador supera estas horas extras", "entero", "Alertas"),
     ("alerta_dias_pendiente", "5", "Alerta por solicitud pendiente (días)",
@@ -374,6 +428,16 @@ WHERE c.accion <> 'ANULAR'
 PERMISOS_NUEVOS_POR_SPRINT = [
     ("_permisos_sprint4", 1, "corregir_marcaciones"),  # Asistente de RR.HH. (SCRUM-42)
 ]
+# Sprint 5 y reunión con NetPlus: {id del rol: permisos}
+PERMISOS_SPRINT5 = {
+    1: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades", "revisar_novedades", "cerrar_periodo"],
+    2: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades"],
+    4: ["ver_mi_area", "cerrar_periodo"],
+    5: ["ver_mi_area", "gestionar_turnos", "registrar_novedades", "aprobar_novedades", "revisar_novedades",
+        "cerrar_periodo", "administrar_respaldos"],
+}
+PERMISOS_NUEVOS_POR_SPRINT += [(f"_sprint5_{rol}_{codigo}", rol, codigo)
+                               for rol, codigos in PERMISOS_SPRINT5.items() for codigo in codigos]
 
 
 def _agregar_permisos_nuevos(conn):
@@ -384,6 +448,16 @@ def _agregar_permisos_nuevos(conn):
             conn.execute("INSERT OR IGNORE INTO rol_permiso (id_rol, codigo) VALUES (?, ?)", (id_rol, codigo))
         conn.execute("INSERT INTO parametros (clave, valor, nombre, tipo, grupo) VALUES (?, '1', 'Control interno', 'texto', '_interno')",
                      (marca,))
+
+
+def _agregar_turnos_iniciales(conn):
+    """Crea los turnos de ejemplo una sola vez."""
+    if conn.execute("SELECT 1 FROM parametros WHERE clave = '_turnos_iniciales'").fetchone():
+        return
+    conn.executemany("INSERT OR IGNORE INTO turnos (nombre, dias, hora_inicio, hora_fin, regreso_almuerzo, adicional) "
+                     "VALUES (?, ?, ?, ?, ?, ?)", TURNOS_INICIALES)
+    conn.execute("INSERT INTO parametros (clave, valor, nombre, tipo, grupo) "
+                 "VALUES ('_turnos_iniciales', '1', 'Control interno', 'texto', '_interno')")
 
 
 def init_db(app):
@@ -397,8 +471,20 @@ def init_db(app):
         _agregar_columna(conn, "usuarios", "ultimo_acceso", "TEXT")
         _agregar_columna(conn, "roles", "color", "TEXT NOT NULL DEFAULT '#73B542'")
         _agregar_columna(conn, "roles", "es_sistema", "INTEGER NOT NULL DEFAULT 0")
+        # Turnos asignados a mano (22/12/2026): se copian los datos del turno, así editarlo no cambia el historial
+        for columna, definicion in (("id_turno", "INTEGER REFERENCES turnos(id_turno)"), ("nombre_turno", "TEXT"),
+                                    ("dias", "TEXT"), ("regreso_almuerzo", "TEXT"),
+                                    ("adicional", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("id_usuario", "INTEGER REFERENCES usuarios(id_usuario)")):
+            _agregar_columna(conn, "horarios", columna, definicion)
+        for columna, definicion in (("origen", "TEXT NOT NULL DEFAULT 'IMPORTADA'"),   # IMPORTADA · MANUAL · DETECTADA
+                                    ("decidido_por", "INTEGER REFERENCES usuarios(id_usuario)"),
+                                    ("revisado_por", "INTEGER REFERENCES usuarios(id_usuario)"),
+                                    ("revisado_el", "TEXT")):
+            _agregar_columna(conn, "novedades", columna, definicion)
         _datos_iniciales(conn, app)
         _agregar_permisos_nuevos(conn)
+        _agregar_turnos_iniciales(conn)
         conn.executescript(VISTA_MARCACIONES_VIGENTES)
         # Colores de los roles base en bases migradas (antes no tenían color)
         for id_rol, _n, _d, color, es_sistema in ROLES_INICIALES:

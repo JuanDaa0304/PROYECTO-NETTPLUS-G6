@@ -15,6 +15,7 @@ from app.servicios import parametros_servicio
 
 bp = Blueprint("parametros", __name__, url_prefix="/parametros")
 
+OPCIONES = {"tolerancia_periodo": [("corte", "Corte (21 al 20)"), ("semana", "Semana (lunes a domingo)")]}
 DIAS = [(1, "Lun"), (2, "Mar"), (3, "Mié"), (4, "Jue"), (5, "Vie"), (6, "Sáb"), (7, "Dom")]
 
 
@@ -30,6 +31,9 @@ def _validar(fila, valor):
             return "El día de inicio del corte debe estar entre 2 y 28."
         if fila["clave"] == "minutos_inactividad" and int(valor) < 1:
             return "La inactividad debe ser de al menos 1 minuto."
+    elif fila["tipo"] == "opcion":
+        if valor not in dict(OPCIONES[fila["clave"]]):
+            return f"Elige una opción válida en «{fila['nombre']}»."
     elif fila["tipo"] == "dias" and not valor:
         return "Elige al menos un día laborable."
     return None
@@ -77,7 +81,7 @@ def editar():
     feriados = feriado_modelo.del_anio(db, anio)
     anios = feriado_modelo.anios(db)
     return render_template("pantallas/parametros/editar.html", grupos=grupos, feriados=feriados, anio=anio,
-                           anios=anios or [str(anio)], dias=DIAS)
+                           anios=anios or [str(anio)], dias=DIAS, opciones=OPCIONES)
 
 
 @bp.route("/feriados", methods=["POST"])

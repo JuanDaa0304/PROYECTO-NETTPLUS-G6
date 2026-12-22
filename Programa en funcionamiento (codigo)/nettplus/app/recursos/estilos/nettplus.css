@@ -1137,3 +1137,39 @@ td:has(.medidor) { white-space: nowrap; }
 .form-feriado { grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; }
 [data-tema="oscuro"] .puesto.alerta { color: #F5DF5A; background: #4A4214; }
 [data-tema="oscuro"] .nivel-media .alerta-icono { color: #F5DF5A; }
+
+/* ===== Turnos, Mi área, horas extras y cierre (22/12/2026) ===== */
+.titulo-seccion { font-size: 18px; margin: 26px 0 12px; }
+.etiqueta { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.formulario .campo label input, .formulario .campo label select { margin-top: 6px; font-weight: 400; }
+.lista-personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; border: 1px solid var(--linea); border-radius: 12px; padding: 10px; margin-bottom: 14px; }
+.lista-personas label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.lista-personas label[hidden] { display: none; }
+.lista-personas label:hover { background: var(--suave); }
+.lista-personas input { width: 18px; height: 18px; flex: none; }
+.lista-personas small { display: block; font-weight: 400; color: var(--texto-suave); }
+.form-fila { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.form-fila input { width: 150px; height: 34px; padding: 5px 9px; }
+.menu-fila summary { cursor: pointer; color: var(--azul-claro); font-weight: 600; }
+[data-tema="oscuro"] .menu-fila summary { color: #AFC0FF; }
+.menu-fila form { margin-top: 8px; }
+.menu-fila.ancho[open] { min-width: 420px; white-space: normal; }
+.area-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.area-persona { background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; padding: 14px; box-shadow: var(--sombra); }
+.area-cabeza { display: flex; align-items: flex-start; gap: 10px; }
+.area-cabeza > div { flex: 1; min-width: 0; font-weight: 700; }
+.area-cabeza small { display: block; font-weight: 400; color: var(--texto-suave); font-size: 12px; }
+.cuadro-estado { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+.area-horas { display: flex; justify-content: space-between; margin: 12px 0 8px; font-size: 12.5px; color: var(--texto-suave); }
+.area-horas b { display: block; font-size: 16px; color: var(--texto); font-variant-numeric: tabular-nums; }
+.area-notas { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.area-pie { margin: 0; font-size: 12.5px; color: var(--texto-suave); border-top: 1px solid var(--linea); padding-top: 8px; }
+.est-extra { background: #E8DDF7; color: #5A3596; }
+[data-tema="oscuro"] .est-extra { background: #3A2A5C; color: #D7C2FA; }
+.mi-area.larga { max-height: 460px; overflow-y: auto; }
+.rejilla-dash > *, .rejilla-2 > *, .rejilla-3 > * { min-width: 0; }
+.calendario { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-dia { min-width: 0; }
+.form-feriado input { min-width: 0; }
+.form-fila.junta { flex-wrap: nowrap; }
+.form-fila.junta input { width: 130px; }

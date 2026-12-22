@@ -7,7 +7,7 @@ si el usuario la marca como vista no vuelve a contar, salvo que el valor cambie.
 import hashlib
 from datetime import date, timedelta
 
-from app.modelos import alerta_modelo, base_datos, colaborador_modelo, feriado_modelo, importacion_modelo, novedad_modelo
+from app.modelos import alerta_modelo, auditoria_modelo, base_datos, colaborador_modelo, feriado_modelo, importacion_modelo, novedad_modelo
 from app.servicios import estadisticas_servicio, parametros_servicio
 from app.servicios.periodo_servicio import nombre_periodo
 
@@ -20,6 +20,7 @@ def _huella(db, id_departamento):
     """Código que cambia cuando hay datos nuevos; sirve para no recalcular sin necesidad."""
     partes = [
         str(id_departamento), date.today().isoformat(),
+        str(auditoria_modelo.ultimo_cambio(db)),  # todo cambio deja un evento: correcciones, turnos, aprobaciones...
         str(importacion_modelo.ultimo_id(db)),
         str(novedad_modelo.huella(db)),
         str(sorted(parametros_servicio.todos().items())),
@@ -42,6 +43,7 @@ def calcular(db, id_departamento=None, incluir_cargas=True):
     u_atrasos = parametros_servicio.entero("alerta_atrasos")
     u_incompletas = parametros_servicio.entero("alerta_incompletas")
     u_horas = parametros_servicio.entero("alerta_horas_extras")
+    u_almuerzo = parametros_servicio.entero("alerta_almuerzo")
     u_dias = parametros_servicio.entero("alerta_dias_pendiente")
 
     alertas = []
@@ -68,6 +70,15 @@ def calcular(db, id_departamento=None, incluir_cargas=True):
         if u_incompletas and t["incompletos"] >= u_incompletas:
             agregar("incompletas", "media", c, f"{t['incompletos']} días con marcación incompleta",
                     "Entrada sin salida o marcaciones repetidas: conviene revisarlas", t["incompletos"])
+        if u_almuerzo and t["regresos_tarde"] >= u_almuerzo:
+            agregar("almuerzo", "media", c, f"{t['regresos_tarde']} regresos tarde del almuerzo",
+                    f"{t['min_regreso']} minutos acumulados en el corte", t["regresos_tarde"])
+        if t["turnos_faltados"]:
+            agregar("turnos", "media", c, f"{t['turnos_faltados']} turno(s) adicional(es) sin asistir",
+                    "Tenía un turno asignado y no hay marcaciones en ese horario", t["turnos_faltados"])
+        if t["dias_extra"]:
+            agregar("sin_jornada", "baja", c, f"Marcó {t['dias_extra']} día(s) sin jornada asignada",
+                    "Asígnale un turno si le correspondía trabajar, o decide sus horas extras", t["dias_extra"])
         if u_horas and t["horas_extras"] > u_horas:
             agregar("horas_extras", "baja", c, f"{t['horas_extras']:g} horas extras aprobadas",
                     f"Supera el límite configurado de {u_horas} horas en el corte", t["horas_extras"])

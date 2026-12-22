@@ -63,23 +63,6 @@ def historial(db, desde=None, hasta=None, id_departamento=None, texto="", limite
     return filas, total
 
 
-def marcaciones_del_dia(db, fecha, id_departamento=None):
-    """Primera entrada y última salida de cada persona en una fecha (parte diario)."""
-    sql = ("SELECT c.id_colaborador, c.nombres, d.nombre AS departamento, "
-           "  MIN(CASE WHEN r.tipo_marcacion = 'Entrada' THEN r.hora_marcacion END) AS primera_entrada, "
-           "  MAX(CASE WHEN r.tipo_marcacion = 'Salida' THEN r.hora_marcacion END) AS ultima_salida, "
-           "  COUNT(r.id_registro) AS marcaciones "
-           "FROM colaboradores c LEFT JOIN departamentos d ON d.id_departamento = c.id_departamento "
-           "LEFT JOIN marcaciones_vigentes r ON r.id_colaborador = c.id_colaborador AND r.fecha = ? "
-           "WHERE c.estado_laboral = 'ACTIVO'")
-    params = [fecha]
-    if id_departamento:
-        sql += " AND c.id_departamento = ?"
-        params.append(id_departamento)
-    sql += " GROUP BY c.id_colaborador ORDER BY d.nombre, c.nombres"
-    return db.execute(sql, params).fetchall()
-
-
 def ultima_fecha(db):
     """Última fecha con marcaciones."""
     return db.execute("SELECT MAX(fecha) FROM marcaciones_vigentes").fetchone()[0]
@@ -105,13 +88,10 @@ def fechas_con_datos(db, desde, hasta):
                                      (desde, hasta))}
 
 
-def marcas_por_dia(db, ids, desde, hasta):
-    """Entrada, salida y cantidad por colaborador y día (estadísticas)."""
+def marcas_del_rango(db, ids, desde, hasta):
+    """Cada marcación de las personas entre dos fechas, en orden de hora (estadísticas)."""
     marcas_ids = ",".join("?" * len(ids))
     return db.execute(
-        "SELECT id_colaborador, fecha, "
-        " MIN(CASE WHEN tipo_marcacion = 'Entrada' THEN hora_marcacion END) AS entrada, "
-        " MAX(CASE WHEN tipo_marcacion = 'Salida' THEN hora_marcacion END) AS salida, "
-        " COUNT(*) AS total, GROUP_CONCAT(tipo_marcacion, '|') AS tipos "
-        f"FROM marcaciones_vigentes WHERE fecha BETWEEN ? AND ? AND id_colaborador IN ({marcas_ids}) "
-        "GROUP BY id_colaborador, fecha", [desde, hasta] + list(ids)).fetchall()
+        "SELECT id_colaborador, fecha, hora_marcacion, tipo_marcacion FROM marcaciones_vigentes "
+        f"WHERE fecha BETWEEN ? AND ? AND id_colaborador IN ({marcas_ids}) ORDER BY hora_marcacion",
+        [desde, hasta] + list(ids)).fetchall()

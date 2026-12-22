@@ -1,0 +1,51 @@
+{#-
+  VISTA · Mi área
+  La controla: area_controlador.py -> tablero()
+-#}
+{% extends "base.html" %}
+{% from "comunes/iconos.html" import icono %}
+{% from "comunes/componentes.html" import avatar %}
+{% block titulo %}Mi área{% endblock %}
+{% block contenido %}
+{% set nombre_area = (departamentos|selectattr('id_departamento', 'equalto', depto)|map(attribute='nombre')|first) or ('Sin departamento asignado' if forzado else 'Todos los departamentos') %}
+<div class="encabezado">
+    <div><h1>{{ nombre_area }}</h1><p>Cómo está cada persona el <strong>{{ dia.isoformat()|dia_corto }}/{{ dia.year }}</strong> y qué queda pendiente en el corte {{ periodo }}.</p></div>
+    <div class="acciones">
+        <a class="boton secundario" href="{{ url_for('area.tablero', fecha=ayer.isoformat(), departamento=depto if not forzado else none) }}">Día anterior</a>
+        <a class="boton secundario" href="{{ url_for('area.tablero', fecha=manana.isoformat(), departamento=depto if not forzado else none) }}">Día siguiente</a>
+    </div>
+</div>
+<form class="panel filtros" method="GET">
+    <div><label for="fecha">Fecha</label><input type="date" id="fecha" name="fecha" value="{{ dia.isoformat() }}"></div>
+    {% if not forzado %}<div><label for="departamento">Departamento</label><select id="departamento" name="departamento"><option value="">Todos</option>
+        {% for d in departamentos %}<option value="{{ d.id_departamento }}" {{ 'selected' if depto == d.id_departamento }}>{{ d.nombre }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="botones"><button class="boton azul" type="submit">Ver día</button></div>
+</form>
+{% if resumen.feriado %}<div class="mensaje info-aviso">{{ icono('calendario') }} Es feriado ({{ resumen.feriado }}).</div>{% endif %}
+<section class="resultado" aria-label="Resumen del día">
+    <div><span>Asistieron</span><strong style="color:var(--verde-oscuro)">{{ resumen.presentes }} de {{ detalle|length }}</strong></div>
+    <div><span>Con atraso</span><strong>{{ resumen.atrasos }}</strong></div>
+    <div><span>Regresos tarde</span><strong>{{ resumen.regresos }}</strong></div>
+    <div><span>Sin marcación</span><strong style="color:var(--rojo)">{{ resumen.ausentes }}</strong></div>
+    <div><span>Justificados</span><strong>{{ resumen.justificados }}</strong></div>
+    <div><span>Por revisar</span><strong>{{ resumen.observados }}</strong></div>
+</section>
+
+{% if pendientes or extras %}
+<div class="mensaje aviso">En este corte hay {% if pendientes %}<strong>{{ pendientes|length }}</strong> solicitud(es) pendiente(s){% if puede('ver_novedades') %} (<a href="{{ url_for('novedades.lista', estado='PENDIENTE') }}">ver</a>){% endif %}{% endif %}{% if pendientes and extras %} y {% endif %}{% if extras %}<strong>{{ extras|length }}</strong> día(s) con horas extras por decidir (<a href="{{ url_for('area.extras') }}">ver</a>){% endif %}.</div>
+{% endif %}
+
+{% if detalle %}
+<div class="area-rejilla">
+{% for f in detalle %}{% set t = totales[f.id_colaborador] %}
+    <article class="area-persona borde-{{ f.clave }}">
+        <div class="area-cabeza">{{ avatar(f.nombres) }}<div>{% if puede('ver_personal') %}<a href="{{ url_for('personal.ficha', id_colaborador=f.id_colaborador) }}">{{ f.nombres }}</a>{% else %}<strong>{{ f.nombres }}</strong>{% endif %}
+            <small>{{ f.horario }}</small></div><span class="cuadro-estado est-{{ f.clave }}">{{ f.estado }}</span></div>
+        <p class="area-horas"><span>Entrada <b>{{ f.primera_entrada or '—' }}</b></span><span>Regreso <b>{{ f.regreso or '—' }}</b></span><span>Salida <b>{{ f.ultima_salida or '—' }}</b></span></p>
+        {% if f.atraso or f.regreso_tarde or f.novedad or f.detalle or f.extra %}<p class="area-notas">{% if f.atraso %}<span class="chip alerta">{{ f.atraso }} min tarde</span>{% endif %}{% if f.regreso_tarde %}<span class="chip alerta">almuerzo +{{ f.regreso_tarde }} min</span>{% endif %}{% if f.extra %}<span class="chip info">{{ '%g'|format(f.extra.horas) }} h de más</span>{% endif %}{% if f.novedad %}<span class="chip info">{{ f.novedad }}</span>{% endif %}{% if f.detalle %}<span class="chip">{{ f.detalle }}</span>{% endif %}</p>{% endif %}
+        <p class="area-pie">En el corte: {{ t.atrasos }} atrasos · {{ t.faltas }} faltas · {{ t.horas_trabajadas }} h</p>
+    </article>
+{% endfor %}
+</div>
+{% else %}<div class="tabla-envoltura"><div class="vacio"><strong>No hay personas en esta área</strong>{% if forzado and forzado == -1 %}Pide al administrador que asigne un departamento a tu cuenta.{% else %}Carga marcaciones o elige otro departamento.{% endif %}</div></div>{% endif %}
+{% endblock %}

@@ -261,8 +261,8 @@ def test_todas_las_pantallas_del_menu_abren_para_cada_rol(cliente):
     cliente.get("/logout")
     for usuario, clave in (("admin", "admin123"), ("jefe", "jefe123"), ("contabilidad", "conta123"), ("desarrollo", "desarrollo123")):
         html = ingresar(cliente, usuario, clave).get_data(as_text=True)
-        enlaces = set(re.findall(r'<a href="(/[^"]*)" class="[^"]*" (?:aria-current="page" )?data-titulo', html))
-        assert enlaces
+        enlaces = set(re.findall(r'<a href="(/[^"]*)" class="[^"]*"\s+(?:aria-current="page"\s+)?data-titulo', html))
+        assert len(enlaces) >= 5   # todas las opciones del menú, no solo la activa
         for url in enlaces:
             assert cliente.get(url).status_code == 200, (usuario, url)
         for extra in ("/perfil/", "/ayuda/", "/no-existe"):

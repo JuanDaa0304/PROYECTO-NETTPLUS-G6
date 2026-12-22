@@ -12,6 +12,7 @@ from app.seguridad import departamento_forzado, login_requerido, usuario_actual
 from app.servicios import estadisticas_servicio, exportar_servicio
 from app.servicios.asistencia_servicio import formato_fecha
 from app.servicios.periodo_servicio import nombre_periodo, periodo_anterior, periodo_de
+from app.servicios.turnos_servicio import texto_dias
 
 bp = Blueprint("personal", __name__, url_prefix="/personal")
 
@@ -80,6 +81,7 @@ def ficha(id_colaborador):
             tendencia.append({"periodo": nombre_periodo(i, f), **e["colaboradores"][0]["totales"]})
         ini = periodo_anterior(ini)[0]
     horario = horario_modelo.vigente_o_ultimo(db, id_colaborador)
+    turnos = horario_modelo.turnos_de(db, id_colaborador, p["inicio"].isoformat())
     novedades = novedad_modelo.listar(db, id_colaborador, None, desde=p["inicio"].isoformat(), hasta=p["fin"].isoformat())
     novedades = [n for n in novedades if n["id_colaborador"] == id_colaborador]
     marcaciones, _ = asistencia_modelo.historial(db, p["inicio"].isoformat(), p["fin"].isoformat(), None, id_colaborador, 400, 0)
@@ -88,7 +90,7 @@ def ficha(id_colaborador):
     return render_template("pantallas/personal/ficha.html", c=colaborador, p=p, datos=datos, t=datos["totales"] if datos else None,
                            anterior=anterior, nombre_anterior=nombre_periodo(a_ini, a_fin), tendencia=tendencia[::-1],
                            semanas=estadisticas_servicio.semanas(p["inicio"], p["fin"]), estados=estadisticas_servicio.ESTADOS, horario=horario,
-                           novedades=novedades, marcaciones=marcaciones, notas=notas)
+                           novedades=novedades, marcaciones=marcaciones, notas=notas, turnos=turnos, texto_dias=texto_dias)
 
 
 @bp.route("/<id_colaborador>/notas", methods=["POST"])

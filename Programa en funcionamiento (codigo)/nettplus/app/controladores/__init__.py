@@ -6,10 +6,12 @@ Cómo encontrar el código de un botón: en el HTML dice, por ejemplo, url_for('
 """
 from app.controladores import (
     alertas_controlador,
+    area_controlador,
     auditoria_controlador,
     auth_controlador,
     ayuda_controlador,
     buscar_controlador,
+    cierre_controlador,
     cuentas_controlador,
     importacion_controlador,
     indicadores_controlador,
@@ -21,7 +23,8 @@ from app.controladores import (
     parametros_controlador,
     perfil_controlador,
     personal_controlador,
-    sistema_controlador,
+    respaldos_controlador,
+    turnos_controlador,
 )
 
 CONTROLADORES = [
@@ -41,5 +44,8 @@ CONTROLADORES = [
     perfil_controlador,
     ayuda_controlador,
     buscar_controlador,
-    sistema_controlador,
+    area_controlador,
+    turnos_controlador,
+    cierre_controlador,
+    respaldos_controlador,
 ]

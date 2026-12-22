@@ -24,6 +24,13 @@ ACCIONES = {
     "PARAMETROS_EDITADOS": ("Cambió parámetros", "admin"), "FERIADO_AGREGADO": ("Agregó un feriado", "admin"),
     "FERIADO_ELIMINADO": ("Eliminó un feriado", "admin"), "NOTA_AGREGADA": ("Escribió una nota", "nota"),
     "NOTA_ELIMINADA": ("Eliminó una nota", "nota"),
+    "TURNO_CREADO": ("Creó un turno", "admin"), "TURNO_EDITADO": ("Editó un turno", "admin"),
+    "TURNO_ASIGNADO": ("Asignó un turno", "admin"), "TURNO_TERMINADO": ("Cambió el fin de un turno", "admin"),
+    "TURNO_QUITADO": ("Quitó un turno", "admin"), "SOLICITUD_REGISTRADA": ("Registró una solicitud", "nota"),
+    "SOLICITUD_DECIDIDA": ("Decidió una solicitud", "admin"), "HORAS_EXTRAS_DECIDIDAS": ("Decidió horas extras", "admin"),
+    "NOVEDAD_REVISADA": ("Revisó novedades", "nota"), "PERIODO_CERRADO": ("Cerró un periodo", "peligro"),
+    "PERIODO_REABIERTO": ("Reabrió un periodo", "peligro"), "RESPALDO_CREADO": ("Creó un respaldo", "admin"),
+    "RESPALDO_DESCARGADO": ("Descargó un respaldo", "exporta"),
 }
 
 
